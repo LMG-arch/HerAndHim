@@ -213,7 +213,7 @@
             <div class="orb w-8 h-8 shrink-0"></div>
             <div class="min-w-0">
               <div id="sidebar-companion-name" class="text-[.9rem] font-medium text-white truncate">你的伴侣</div>
-              <div class="text-[.7rem] text-brand-300 flex items-center gap-1.5"><span id="brand-status-dot" class="w-1.5 h-1.5 rounded-full shrink-0 bg-brand-400"></span><span id="brand-status-text">close &amp; present</span></div>
+              <div class="text-[.7rem] text-brand-300 flex items-center gap-1.5"><span id="brand-status-dot" class="w-1.5 h-1.5 rounded-full shrink-0 bg-brand-400"></span><span id="brand-status-text">随时在线</span></div>
             </div>
           </div>
         </div>
@@ -293,7 +293,7 @@
 
           <!-- TA 的记忆 (preview) -->
           <div class="flex items-end justify-between mb-4">
-            <h2 class="text-2xl text-white">What <span id="today-remember-name">they</span> remember</h2>
+            <h2 class="text-2xl text-white"><span id="today-remember-name">TA</span> 的记忆</h2>
             <button onclick="switchTab('memories')" class="text-[.85rem] text-brand-300 hover:text-brand-200 transition">查看全部记忆 →</button>
           </div>
           <div id="today-memories" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -590,7 +590,7 @@
                   (<code class="text-[.78rem] px-1.5 py-0.5 rounded bg-surface-800 text-gray-300">/newbot</code> → 名称 → 用户名）拿到 token，粘贴到下面。
                 </p>
 
-                <label class="text-[.6875rem] text-gray-500 uppercase tracking-wide">Bot Token</label>
+                <label class="text-[.6875rem] text-gray-500 uppercase tracking-wide">机器人令牌</label>
                 <input id="tg-token" type="text" autocomplete="off" spellcheck="false"
                   placeholder="123456789:AA…（BotFather 发给你的）"
                   class="w-full mt-1.5 px-3.5 py-2.5 bg-surface-950 border border-surface-700/50 rounded-lg text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-brand-500/60 transition">
@@ -620,19 +620,19 @@
                 </div>
                 <p class="text-sm text-gray-400 leading-relaxed mb-4">
                   两步接入：把 <a href="https://q.qq.com/qqbot/#/developer/developer-setting" target="_blank" rel="noopener" class="text-brand-300 hover:text-brand-200 underline">q.qq.com</a>
-                  的 AppID / AppSecret 填一次，然后<b class="text-gray-200">手机 QQ 扫码</b>把机器人加进消息列表或群里。
+                  的应用标识和应用密钥填一次，然后<b class="text-gray-200">手机 QQ 扫码</b>把机器人加进消息列表或群里。
                   不用改配置文件，也不用记 openid。
                 </p>
 
                 <div id="qq-cred-block">
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label class="text-[.6875rem] text-gray-500 uppercase tracking-wide">AppID</label>
+                      <label class="text-[.6875rem] text-gray-500 uppercase tracking-wide">应用标识</label>
                       <input id="qq-app-id" type="text" autocomplete="off" spellcheck="false" placeholder="1029xxxxxx"
                         class="w-full mt-1.5 px-3.5 py-2.5 bg-surface-950 border border-surface-700/50 rounded-lg text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-brand-500/60 transition">
                     </div>
                     <div>
-                      <label class="text-[.6875rem] text-gray-500 uppercase tracking-wide">AppSecret</label>
+                      <label class="text-[.6875rem] text-gray-500 uppercase tracking-wide">应用密钥</label>
                       <input id="qq-app-secret" type="password" autocomplete="off" placeholder="••••••••••••••••"
                         class="w-full mt-1.5 px-3.5 py-2.5 bg-surface-950 border border-surface-700/50 rounded-lg text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-brand-500/60 transition">
                     </div>
@@ -989,7 +989,7 @@ async function saveQQ凭据() {
   const appSecret = document.getElementById('qq-app-secret').value.trim();
 
   if (!appId || !appSecret) {
-    status.textContent = 'AppID 和 AppSecret 都要填（q.qq.com → 开发设置）';
+    status.textContent = '应用标识（AppID）和应用密钥都要填（q.qq.com → 开发设置）';
     status.className = 'text-sm text-amber-400';
     return;
   }
@@ -2637,7 +2637,7 @@ function openConnectModal(tool) {
   stepsEl.innerHTML = portal ? `
     <li class="flex gap-2.5">
       <span class="text-pink-300 font-mono text-[.7rem] pt-0.5">1.</span>
-      <span>Go to <span class="text-brand-300">${portal}</span> 并登录。</span>
+      <span>前往 <span class="text-brand-300">${portal}</span> 并登录。</span>
     </li>
     <li class="flex gap-2.5">
       <span class="text-pink-300 font-mono text-[.7rem] pt-0.5">2.</span>
@@ -3240,7 +3240,7 @@ ensureAccess().then(() => {
       <ol class="text-sm text-gray-300 space-y-3 mb-6 pl-1">
         <li class="flex gap-3">
           <span class="text-emerald-400 font-mono text-xs pt-0.5">1.</span>
-          <span>Open <a href="https://t.me/BotFather" target="_blank" rel="noopener" class="text-brand-400 hover:underline">@BotFather</a> 在 Telegram 中向 <code class="px-1.5 py-0.5 rounded bg-surface-800 text-gray-200 text-xs">/newbot</code>发送，起个名字和用户名。</span>
+          <span>在 Telegram 中打开 <a href="https://t.me/BotFather" target="_blank" rel="noopener" class="text-brand-400 hover:underline">@BotFather</a>，发送 <code class="px-1.5 py-0.5 rounded bg-surface-800 text-gray-200 text-xs">/newbot</code>，起个名字和用户名。</span>
         </li>
         <li class="flex gap-3">
           <span class="text-emerald-400 font-mono text-xs pt-0.5">2.</span>
