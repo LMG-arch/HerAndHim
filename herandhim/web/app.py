@@ -812,18 +812,22 @@ async def _api_image_settings_save(request: Request):
 
 
 async def _api_llm_test():
-    """真实调用一次模型（一个回合），返回中文成功/失败信息。"""
+    """真实调用一次模型（一个回合），返回中文成功/失败信息。
+
+    测试失败也返回 HTTP 200 + ``ok:false``，避免把上游 502 原样冒充成
+    本服务的 502 —— 前端只看 JSON 里的中文 ``error``。
+    """
     result = await llm_setup.test_llm_call()
-    return JSONResponse(result, status_code=200 if result.get("ok") else 502)
+    return JSONResponse(result, status_code=200)
 
 
 async def _api_image_test():
-    """真实调用一次图像生成，返回预览图或中文错误。"""
+    """真实调用一次图像生成，返回预览图或中文错误（失败同样 HTTP 200）。"""
     try:
         result = await anyio.to_thread.run_sync(llm_setup.test_image_call)
     except Exception as exc:  # pragma: no cover - defensive
         result = {"ok": False, "error": f"生成失败：{exc}"}
-    return JSONResponse(result, status_code=200 if result.get("ok") else 502)
+    return JSONResponse(result, status_code=200)
 
 
 async def _api_skills():

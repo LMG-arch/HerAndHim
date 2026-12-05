@@ -259,8 +259,7 @@ def apply_llm_settings(payload: dict) -> None:
     base = str(payload.get("baseUrl") or "").strip()
     if base:
         slot["baseUrl"] = base.rstrip("/")
-    elif provider in ("custom",):
-        slot["baseUrl"] = ""
+    # 空字符串视为「未填」，不覆盖已有值 —— 避免表单被清空后误保存把配置抹掉。
 
     # 视觉模型（可选）
     if any(k in payload for k in ("visionProvider", "visionModel", "visionBaseUrl", "visionApiKey")):
@@ -294,9 +293,12 @@ def apply_image_settings(payload: dict) -> None:
     if not is_masked(api_key):
         slot["apiKey"] = api_key.strip()
     model = str(payload.get("model") or "").strip()
-    slot["model"] = model
+    if model:
+        slot["model"] = model
     base = str(payload.get("baseUrl") or "").strip()
-    slot["baseUrl"] = base.rstrip("/") if base else ""
+    if base:
+        slot["baseUrl"] = base.rstrip("/")
+    # 空值不覆盖，防止误清。
 
 
 def save_config(cfg_path) -> None:
@@ -315,6 +317,75 @@ def save_config(cfg_path) -> None:
 
 # ── 连通性测试（真实调用，不是回环假验证） ────────────────────────────────────
 
+def _format_upstream_error(exc: BaseException, base_url: str = "") -> str:
+    """Turn an OpenAI/HTTP exception into an actionable Chinese message."""
+    status = getattr(exc, "status_code", None) or getattr(exc, "status", None)
+    body_text = ""
+    response = getattr(exc, "response", None)
+    if response is not None:
+        try:
+            body_text = (response.text or "")[:300]
+        except Exception:
+            body_text = ""
+    if not body_text:
+        body_text = str(getattr(exc, "body", "") or "")[:300]
+
+    where = f"（{base_url}）" if base_url else ""
+    if status in (502, 503, 504):
+        return (
+            f"上游服务{where}返回 HTTP {status}（网关错误）。"
+            f"通常是中转/代理服务本身故障或未正确转发，不是模型名或密钥问题。"
+            f"请检查该地址上的服务是否在运行、上游渠道是否可用。"
+            + (f" 响应片段：{body_text}" if body_text else "")
+        )
+    if status == 401 or status == 403:
+        return f"鉴权失败（HTTP {status}）{where}：请检查 API 密钥是否正确、是否有该模型权限。"
+    if status == 404:
+        return (
+            f"接口或模型不存在（HTTP 404）{where}。"
+            f"请检查 API 地址是否带对路径（通常要以 /v1 结尾）以及模型名称是否拼写正确。"
+        )
+    if status == 429:
+        return f"触发限流（HTTP 429）{where}：请稍后重试，或检查配额。"
+    if status:
+        return (
+            f"调用失败：上游返回 HTTP {status}{where}。"
+            + (f" 响应：{body_text}" if body_text else str(exc)[:200])
+        )
+    msg = str(exc) or type(exc).__name__
+    return f"调用失败{where}：{msg[:300]}"
+
+
+async def _preflight_models(base_url: str, api_key: str) -> tuple[str, str]:
+    """GET ``{base}/models`` once.
+
+    Returns ``(blocking_error, hint)``:
+      * 连不上服务 → ``blocking_error``（后续对话也不用试了）；
+      * 能连上但 /models 报错 → 只给 ``hint``, 仍继续调对话接口（有的网关不暴露
+        /models，不能据此判死）。
+    """
+    if not base_url:
+        return "", ""
+    url = base_url.rstrip("/") + "/models"
+    try:
+        import httpx
+
+        headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+        async with httpx.AsyncClient(timeout=6.0) as client:
+            resp = await client.get(url, headers=headers)
+        if resp.status_code >= 400:
+            return "", (
+                f"预检 GET {url} 返回 HTTP {resp.status_code}（不阻断对话测试）。"
+                f"响应：{(resp.text or '')[:160]}"
+            )
+        return "", ""
+    except Exception as exc:
+        return (
+            f"无法连接到 API 地址 {base_url}：{exc}。"
+            f"请确认地址正确、服务已启动、网络可达。"
+        ), ""
+
+
 async def test_llm_call() -> dict:
     """Send a one-token chat round-trip through the current provider.
 
@@ -327,6 +398,25 @@ async def test_llm_call() -> dict:
         provider = _build_provider()
     except Exception as exc:
         return {"ok": False, "error": f"模型配置无效：{exc}"}
+
+    base_url = str(getattr(provider, "base_url", "") or "")
+    model_name = str(getattr(provider, "model_name", "") or "")
+    api_key = str(getattr(provider, "api_key", "") or "")
+    # RoutingProvider wraps two providers — dig out the primary for diagnostics.
+    if not base_url:
+        inner = getattr(provider, "primary", None) or getattr(provider, "_primary", None)
+        if inner is not None:
+            base_url = str(getattr(inner, "base_url", "") or "")
+            model_name = str(getattr(inner, "model_name", "") or model_name)
+            api_key = api_key or str(getattr(inner, "api_key", "") or "")
+    if not base_url:
+        client = getattr(provider, "client", None)
+        raw = getattr(client, "base_url", "") if client is not None else ""
+        base_url = str(raw).rstrip("/")
+
+    blocking, hint = await _preflight_models(base_url, api_key)
+    if blocking:
+        return {"ok": False, "error": blocking, "baseUrl": base_url, "model": model_name}
 
     try:
         import anyio
@@ -344,14 +434,22 @@ async def test_llm_call() -> dict:
             text = (resp.choices[0].message.content or "").strip()
         except Exception:
             text = str(resp)[:80]
-        return {
+        out: dict[str, Any] = {
             "ok": True,
             "latencyMs": int((time.time() - t0) * 1000),
             "echo": text[:80],
             "reply": text[:80],
+            "baseUrl": base_url,
+            "model": model_name,
         }
+        if hint:
+            out["hint"] = hint
+        return out
     except Exception as exc:
-        return {"ok": False, "error": f"调用失败：{exc}"}
+        error = _format_upstream_error(exc, base_url)
+        if hint:
+            error = f"{error} {hint}"
+        return {"ok": False, "error": error, "baseUrl": base_url, "model": model_name}
 
 
 def test_image_call() -> dict:

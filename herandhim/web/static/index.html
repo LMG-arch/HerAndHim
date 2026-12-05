@@ -2826,14 +2826,17 @@ function toggleImageKeyVis() {
   if (btn) btn.textContent = show ? '隐藏' : '显示';
 }
 
-function onLLMProviderChange() {
-  const sel = document.getElementById('llm-provider');
-  const item = _catalogItem(_llmCatalog, sel?.value);
-  // 只在用户尚未手动改过时自动补默认值
-  const modelEl = document.getElementById('llm-model');
-  const baseEl = document.getElementById('llm-baseurl');
-  if (modelEl && !modelEl.dataset.touched) modelEl.value = item.model || '';
-  if (baseEl && !baseEl.dataset.touched) baseEl.value = item.base || '';
+function _llmProviderItem() {
+  return _catalogItem(_llmCatalog, document.getElementById('llm-provider')?.value);
+}
+
+function _imageProviderItem() {
+  return _catalogItem(_imageCatalog, document.getElementById('image-provider')?.value);
+}
+
+/** 只刷新「密钥提示 / 控制台链接」，绝不改动 model / baseUrl 输入框。 */
+function updateLLMProviderChrome() {
+  const item = _llmProviderItem();
   const link = document.getElementById('llm-console-link');
   if (link) {
     if (item.keyUrl) { link.href = item.keyUrl; link.style.display = ''; }
@@ -2847,19 +2850,33 @@ function onLLMProviderChange() {
   }
 }
 
-function onImageProviderChange() {
-  const sel = document.getElementById('image-provider');
-  const item = _catalogItem(_imageCatalog, sel?.value);
-  const modelEl = document.getElementById('image-model');
-  const baseEl = document.getElementById('image-baseurl');
+/** 用户切换供应商时，用目录默认值补全尚未手改的字段。 */
+function onLLMProviderChange() {
+  const item = _llmProviderItem();
+  const modelEl = document.getElementById('llm-model');
+  const baseEl = document.getElementById('llm-baseurl');
   if (modelEl && !modelEl.dataset.touched) modelEl.value = item.model || '';
   if (baseEl && !baseEl.dataset.touched) baseEl.value = item.base || '';
+  updateLLMProviderChrome();
+}
+
+function updateImageProviderChrome() {
+  const item = _imageProviderItem();
   const hint = document.getElementById('image-key-hint');
   if (hint) {
     hint.textContent = item.needsKey
       ? '密钥只保存在本机，不会上传。'
       : '该后端通常不需要密钥。';
   }
+}
+
+function onImageProviderChange() {
+  const item = _imageProviderItem();
+  const modelEl = document.getElementById('image-model');
+  const baseEl = document.getElementById('image-baseurl');
+  if (modelEl && !modelEl.dataset.touched) modelEl.value = item.model || '';
+  if (baseEl && !baseEl.dataset.touched) baseEl.value = item.base || '';
+  updateImageProviderChrome();
 }
 
 async function loadLLMSettings() {
@@ -2882,13 +2899,15 @@ async function loadLLMSettings() {
     const modelEl = document.getElementById('llm-model');
     const baseEl = document.getElementById('llm-baseurl');
     const keyEl = document.getElementById('llm-apikey');
+    // 直接写入已保存值，且不触发「补默认值」——之前回读后调 onLLMProviderChange
+    // 会把 custom 供应商的模型/地址冲成空的，表现为「保存后找不到模型」。
     if (modelEl) { modelEl.value = data.model || ''; modelEl.dataset.touched = ''; }
     if (baseEl) { baseEl.value = data.baseUrl || ''; baseEl.dataset.touched = ''; }
     if (keyEl) {
       keyEl.value = '';
       keyEl.placeholder = data.apiKeySet ? `已保存 ${data.apiKeyMasked || '****'}（留空则不修改）` : 'sk-…';
     }
-    onLLMProviderChange();
+    updateLLMProviderChrome();
     if (status) status.textContent = data.configured ? '已配置' : '未配置';
   } catch (e) {
     _showMsg('llm-settings-msg', '网络错误，无法读取模型设置。', 'error');
@@ -2935,10 +2954,12 @@ async function testLLMConnection() {
     const r = await fetch('/api/llm/test', { method: 'POST', credentials: 'include' });
     const data = await r.json().catch(() => ({}));
     if (!r.ok || data.ok === false) {
-      _showMsg('llm-settings-msg', data.error || `测试失败（HTTP ${r.status}）。`, 'error');
+      const where = data.baseUrl ? `（${data.baseUrl}${data.model ? ' · ' + data.model : ''}）` : '';
+      _showMsg('llm-settings-msg', (data.error || `测试失败（HTTP ${r.status}）。`) + where, 'error');
       return;
     }
-    _showMsg('llm-settings-msg', `✓ 测试成功：${data.reply || data.message || '模型已响应'}`, 'ok');
+    const where = data.baseUrl ? ` · ${data.baseUrl}${data.model ? ' · ' + data.model : ''}` : '';
+    _showMsg('llm-settings-msg', `✓ 测试成功：${data.reply || data.message || '模型已响应'}${where}`, 'ok');
   } catch (e) {
     _showMsg('llm-settings-msg', '网络错误，测试未完成。', 'error');
   }
@@ -2964,13 +2985,14 @@ async function loadImageSettings() {
     const modelEl = document.getElementById('image-model');
     const baseEl = document.getElementById('image-baseurl');
     const keyEl = document.getElementById('image-apikey');
+    // 同 LLM：写入已保存值，不补默认值、不标记 touched。
     if (modelEl) { modelEl.value = data.model || ''; modelEl.dataset.touched = ''; }
     if (baseEl) { baseEl.value = data.baseUrl || ''; baseEl.dataset.touched = ''; }
     if (keyEl) {
       keyEl.value = '';
       keyEl.placeholder = data.apiKeySet ? `已保存 ${data.apiKeyMasked || '****'}（留空则不修改）` : 'sk-…';
     }
-    onImageProviderChange();
+    updateImageProviderChrome();
     if (status) status.textContent = data.apiKeySet ? '已配置' : '未配置';
   } catch (e) {
     _showMsg('image-settings-msg', '网络错误，无法读取图像设置。', 'error');

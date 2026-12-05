@@ -49,6 +49,9 @@ class OpenAICompatibleProvider(LLMProvider):
             base_url=base_url,
             timeout=300.0,
         )
+        # Kept for diagnostics (settings “测试对话” shows which endpoint it hit).
+        self.api_key = api_key
+        self.base_url = base_url
         self.model_name = model_name
         # Auto-detect vision support from the model name. Only explicit
         # OpenAI-compatible vision endpoints make the cut.
