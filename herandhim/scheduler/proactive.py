@@ -375,7 +375,7 @@ class ProactiveMessenger:
         self._today_count: int = 0
         self._running_tick: bool = False
 
-    def _chat_session_id(self, chat_id: int) -> str:
+    def _chat_session_id(self, chat_id: int | str) -> str:
         """The session the USER is talking in — proactive messages belong in
         the same conversation, not a parallel one."""
         try:
@@ -416,7 +416,7 @@ class ProactiveMessenger:
         # Wrapping range (e.g. 23 – 7)
         return hour >= start or hour < end
 
-    async def _tick(self, chat_id: int) -> None:
+    async def _tick(self, chat_id: int | str) -> None:
         """Called every 5 minutes by APScheduler."""
         if self._running_tick:
             logger.debug("[Proactive] Previous tick still running — skipping.")
@@ -489,7 +489,7 @@ class ProactiveMessenger:
 
     async def _generate_and_send(
         self,
-        chat_id: int,
+        chat_id: int | str,
         now: datetime,
         sentiment_ctx: dict[str, Any] | None = None,
     ) -> None:
@@ -540,7 +540,7 @@ class ProactiveMessenger:
         # Optionally attach a selfie — gated by config probability and Seedream key.
         await self._maybe_send_selfie(chat_id)
 
-    async def _maybe_send_wish(self, chat_id: int, now: datetime) -> bool:
+    async def _maybe_send_wish(self, chat_id: int | str, now: datetime) -> bool:
         """If a pending wish scores high enough, surface it and return True.
 
         Wish-driven nudges preempt the random proactive roll, consume one of
@@ -591,7 +591,7 @@ class ProactiveMessenger:
             logger.error("[Proactive] Wish delivery failed: %s", exc)
             return False
 
-    async def _maybe_send_selfie(self, chat_id: int) -> None:
+    async def _maybe_send_selfie(self, chat_id: int | str) -> None:
         """Roll the dice on attaching a selfie after a proactive message."""
         try:
             from ..core.image_gen import take_selfie
@@ -616,7 +616,7 @@ class ProactiveMessenger:
 
     # ── Registration ─────────────────────────────────────────────────────────
 
-    def register(self, scheduler: AsyncIOScheduler, chat_id: int) -> None:
+    def register(self, scheduler: AsyncIOScheduler, chat_id: int | str) -> None:
         """Register the every-5-minute tick job."""
         scheduler.add_job(
             self._tick,
@@ -634,19 +634,37 @@ class ProactiveMessenger:
         )
 
 
-def get_proactive_chat_id() -> int | None:
-    """Determine which Telegram chat_id to send proactive messages to.
+def get_proactive_chat_id(channel: str | None = None) -> int | str | None:
+    """Which chat to send proactive messages to.
 
     Priority:
-      1. proactive.chatId in config
-      2. First entry in channels.telegram.allowedUsers
+      1. ``proactive.chatId`` in config (an int for Telegram, or a
+         ``c2c:…`` / ``group:…`` target for QQ)
+      2. First entry in ``channels.telegram.allowedUsers`` (Telegram only)
+      3. ``channels.qq.chatId`` — the target the QQ bot learned from the
+         first inbound message
+
+    ``channel`` narrows the lookup to one channel; leaving it out keeps the
+    historical "Telegram first, then QQ" order.
     """
-    explicit = config.get_int("proactive", "chatId", default=0)
-    if explicit:
-        return explicit
+    if channel in (None, "telegram"):
+        explicit = config.get("proactive", "chatId", default=None)
+        if isinstance(explicit, int) and explicit:
+            return explicit
+        if isinstance(explicit, str) and explicit.strip():
+            value = explicit.strip()
+            return int(value) if value.isdigit() else value
+        if channel == "telegram":
+            allowed = config.get_int_list("channels", "telegram", "allowedUsers")
+            return allowed[0] if allowed else None
+
+    if channel == "qq":
+        target = config.get_str("channels", "qq", "chatId", default="").strip()
+        return target or None
 
     allowed = config.get_int_list("channels", "telegram", "allowedUsers")
     if allowed:
         return allowed[0]
 
-    return None
+    qq_target = config.get_str("channels", "qq", "chatId", default="").strip()
+    return qq_target or None

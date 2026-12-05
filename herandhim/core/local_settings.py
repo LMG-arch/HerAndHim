@@ -61,8 +61,45 @@ def set_telegram(token=_UNSET, chat_id=_UNSET) -> None:
     _write(_mut)
 
 
-# ── Integrations (Arsenal API-key tools) ────────────────────────────────────
+# ── QQ 官方机器人 ──────────────────────────────────────────────────────────
 
+def get_qq() -> dict:
+    """Presence flags for the QQ channel — never echoes the app secret."""
+    return {
+        "hasCredentials": bool(
+            config.get_str("channels", "qq", "appId", default="")
+            and config.get_str("channels", "qq", "appSecret", default="")
+        ),
+        "appId": config.get_str("channels", "qq", "appId", default=""),
+        "chatId": config.get_str("channels", "qq", "chatId", default=""),
+    }
+
+
+def set_qq(app_id=_UNSET, app_secret=_UNSET, chat_id=_UNSET) -> None:
+    """Update the QQ credentials and/or the learned chat target.
+
+    Same "only touch what was passed" contract as :func:`set_telegram`, so
+    learning the chat target from the first inbound message never wipes the
+    credentials (and vice versa).
+    """
+    def _mut(d: dict) -> None:
+        qq = d.setdefault("channels", {}).setdefault("qq", {})
+        if app_id is not _UNSET:
+            if app_id:
+                qq["appId"] = app_id
+            else:
+                qq.pop("appId", None)
+        if app_secret is not _UNSET:
+            if app_secret:
+                qq["appSecret"] = app_secret
+            else:
+                qq.pop("appSecret", None)
+        if chat_id is not _UNSET and chat_id is not None:
+            qq["chatId"] = chat_id
+    _write(_mut)
+
+
+# ── Integrations (Arsenal API-key tools) ────────────────────────────────────
 def get_integrations() -> dict:
     return config.get("integrations", default={}) or {}
 

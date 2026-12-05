@@ -180,6 +180,14 @@ def render(existing: dict | None, environ: Mapping[str, str] = os.environ) -> di
     elif fresh:
         _set(cfg, ("channels", "telegram", "allowedUsers"), [])
 
+    # ── QQ 官方机器人 ───────────────────────────────────────────────────
+    put(("channels", "qq", "appId"), "HERANDHIM_QQ_APP_ID")
+    put(("channels", "qq", "appSecret"), "HERANDHIM_QQ_APP_SECRET")
+    qq_allowed = env("HERANDHIM_QQ_ALLOWED_USERS")
+    if qq_allowed:
+        _set(cfg, ("channels", "qq", "allowedUsers"),
+             [x for x in qq_allowed.replace(",", " ").split() if x])
+
     # ── Photos ──────────────────────────────────────────────────────────
     image_provider = env("HERANDHIM_IMAGE_PROVIDER").lower()
     if not image_provider and (fresh or not _get(cfg, ("skills", "image", "provider"))):

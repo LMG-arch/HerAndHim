@@ -30,6 +30,8 @@ dependencies = [
     "anthropic",
     "google-genai>=1.0",
     "python-telegram-bot[job-queue]>=20.0",
+    "websockets>=12",
+    "segno>=1.6",
 
     "apscheduler>=3.10",
     "pyyaml>=6.0",

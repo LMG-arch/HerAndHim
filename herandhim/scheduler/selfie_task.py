@@ -108,6 +108,10 @@ class SelfieScheduler:
         if not chat_id:
             chat_id = config.get_int("proactive", "chatId")
         if not chat_id:
+            # QQ channel: the bot learns a "c2c:…"/"group:…" target, which is
+            # not numeric, so the int lookups above miss it.
+            chat_id = config.get_str("channels", "qq", "chatId", default="").strip()
+        if not chat_id:
             logger.warning("[SelfieScheduler] no chatId configured, skipping")
             return
 

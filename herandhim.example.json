@@ -79,6 +79,16 @@
       "allowedUsers": [],
       "replyInKindVoice": "auto",
       "voiceReplyMaxChars": 350
+    },
+    "qq": {
+      "appId": "",
+      "appSecret": "",
+      "sandbox": false,
+      "allowedUsers": [],
+      "chatId": "",
+      "allowProactive": true,
+      "proactiveMonthlyLimit": 3,
+      "voiceEnabled": false
     }
   },
   "isolation": {

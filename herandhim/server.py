@@ -74,18 +74,26 @@ def get_global_scheduler():
 async def start_telegram(
     provider: LLMProvider,
     fastapi_app=None,
+    channels: list[str] | None = None,
 ) -> list:
-    """Start the Telegram bot as a background task.
+    """Start the messaging channels as background tasks.
 
-    Also brings up everything that makes her act on her own: the cron
-    scheduler, proactive messages, the daily planner and scheduled selfies.
+    Historically this only started Telegram, hence the name; today it boots
+    whichever channels are configured (Telegram and/or the QQ official bot)
+    plus everything that makes her act on her own: the cron scheduler,
+    proactive messages, the daily planner and scheduled selfies.
 
-    Kill switch: ``HERANDHIM_BOTS_DISABLED=1`` skips Telegram entirely, for when
-    you want the dashboard without the bot.
+    ``channels`` restricts the boot to specific channel names — the dashboard
+    uses it to hot-add one channel without restarting the other.
+
+    Kill switch: ``HERANDHIM_BOTS_DISABLED=1`` skips every channel, for when
+    you want the dashboard without the bots.
     """
     if os.environ.get("HERANDHIM_BOTS_DISABLED", "").strip() in ("1", "true", "yes"):
-        logger.info("[HerAndHim] HERANDHIM_BOTS_DISABLED — skipping Telegram bot startup")
+        logger.info("[HerAndHim] HERANDHIM_BOTS_DISABLED — skipping channel startup")
         return []
+
+    wanted = {c.strip().lower() for c in (channels or ["telegram", "qq"]) if c}
 
     global _active_provider
     _active_provider = provider
@@ -132,15 +140,32 @@ async def start_telegram(
     active_bots: list = []
 
     # ── 1. Start Telegram bot (best-effort) ──────────────────────────────────
-    try:
-        from .channels.telegram_bot import create_bot_from_env
-        bot = create_bot_from_env(session_manager)
-        scheduler.set_telegram_bot(bot)
-        await bot.start_async()
-        active_bots.append(bot)
-        logger.info("[HerAndHim] Telegram bot started.")
-    except Exception as exc:
-        logger.warning("[HerAndHim] Telegram bot failed to start: %s", exc)
+    if "telegram" in wanted:
+        try:
+            from .channels.telegram_bot import create_bot_from_env
+            bot = create_bot_from_env(session_manager)
+            scheduler.set_telegram_bot(bot)
+            await bot.start_async()
+            active_bots.append(bot)
+            logger.info("[HerAndHim] Telegram bot started.")
+        except Exception as exc:
+            logger.warning("[HerAndHim] Telegram bot failed to start: %s", exc)
+
+    # ── 1b. Start QQ official bot (best-effort) ──────────────────────────────
+    if "qq" in wanted:
+        try:
+            from .channels.qq_bot import create_bot as create_qq_bot
+            qq_bot = create_qq_bot(session_manager)
+            if qq_bot is None:
+                logger.debug("[HerAndHim] QQ channel not configured — skipped.")
+            else:
+                await qq_bot.start_async()
+                active_bots.append(qq_bot)
+                logger.info("[HerAndHim] QQ bot started.")
+        except Exception as exc:
+            logger.warning("[HerAndHim] QQ bot failed to start: %s", exc)
+
+    primary_bot = active_bots[0] if active_bots else None
 
     # ── 2. Register Daily Planner (always, regardless of Telegram status) ────
     register_daily_planner(scheduler._scheduler, provider)
@@ -160,28 +185,33 @@ async def start_telegram(
     # ── 4. Start the scheduler ──────────────────────────────────────────────
     scheduler.start()
 
-    # ── 5. Register Proactive Messaging (only if Telegram available) ────────
+    # ── 5. Register Proactive Messaging (only if a channel is live) ─────────
     try:
         from . import config as _cfg
         proactive_enabled = _cfg.get_bool("proactive", "enabled", default=True)
-        proactive_chat_id = get_proactive_chat_id()
-        if proactive_enabled and proactive_chat_id and active_bots:
+        proactive_channel = _channel_name(primary_bot)
+        proactive_chat_id = get_proactive_chat_id(proactive_channel)
+        if proactive_enabled and proactive_chat_id and primary_bot is not None:
             proactive = ProactiveMessenger(
                 session_manager=session_manager,
-                telegram_bot=active_bots[0],
+                telegram_bot=primary_bot,
             )
             proactive.register(scheduler._scheduler, proactive_chat_id)
         elif proactive_enabled and not proactive_chat_id:
-            logger.warning("[HerAndHim] Proactive messaging enabled but no chat_id found. Set proactive.chatId or channels.telegram.allowedUsers.")
+            logger.warning(
+                "[HerAndHim] Proactive messaging enabled but no chat id found for "
+                "%s. Set proactive.chatId (Telegram) or talk to the bot once so it "
+                "learns channels.qq.chatId.", proactive_channel,
+            )
     except Exception as exc:
         logger.warning("[HerAndHim] Proactive messaging setup failed: %s", exc)
 
-    # ── 6. Register scheduled selfies (only if Seedream + Telegram available) ─
-    if active_bots:
+    # ── 6. Register scheduled selfies (only with a live channel) ────────────
+    if primary_bot is not None:
         try:
             from .scheduler.selfie_task import SelfieScheduler
             selfie_sched = SelfieScheduler(
-                telegram_bot=active_bots[0],
+                telegram_bot=primary_bot,
                 scheduler=scheduler._scheduler,
             )
             registered = selfie_sched.register()
@@ -191,16 +221,24 @@ async def start_telegram(
             logger.warning("[HerAndHim] Selfie scheduler setup failed: %s", exc)
 
     # ── 7. Start heartbeat monitor ───────────────────────────────────────────
-    if active_bots:
+    if primary_bot is not None:
         try:
-            hb = create_heartbeat(provider, telegram_bot=active_bots[0])
+            hb = create_heartbeat(provider, telegram_bot=primary_bot)
             await hb.start()
         except Exception as exc:
             logger.warning("[HerAndHim] Heartbeat monitor failed to start: %s", exc)
     else:
-        logger.info("[HerAndHim] No Telegram bot active — heartbeat skipped.")
+        logger.info("[HerAndHim] No channel bot active — heartbeat skipped.")
 
     return active_bots
+
+
+def _channel_name(bot) -> str:
+    """Best-effort channel name for a bot instance ("qq" / "telegram")."""
+    name = type(bot).__name__.lower() if bot is not None else ""
+    if "qq" in name:
+        return "qq"
+    return "telegram"
 
 
 async def start_channels(
@@ -211,9 +249,10 @@ async def start_channels(
     """Start the requested messaging channels.
 
     Called from the web dashboard when channels need to be (re)started.
-    Currently only Telegram is supported.
+    Telegram and the QQ official bot share one scheduler/session graph, so
+    either name boots the same stack with only the requested channels live.
     """
-    bots: list = []
-    if "telegram" in channels:
-        bots = await start_telegram(provider, fastapi_app=fastapi_app)
-    return bots
+    wanted = [c for c in channels if c in ("telegram", "qq")]
+    if not wanted:
+        return []
+    return await start_telegram(provider, fastapi_app=fastapi_app, channels=wanted)

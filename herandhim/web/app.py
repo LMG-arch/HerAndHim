@@ -20,7 +20,7 @@ from typing import Any
 
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from .. import config
@@ -127,6 +127,9 @@ def create_app(
     app.add_api_route("/api/access/lock", access_lock, methods=["POST"])
     app.add_api_route("/api/user/telegram", _api_user_telegram_get, methods=["GET"])
     app.add_api_route("/api/user/telegram", _api_user_telegram_save, methods=["POST"])
+    app.add_api_route("/api/qq/state", _api_qq_state, methods=["GET"])
+    app.add_api_route("/api/qq/credentials", _api_qq_credentials, methods=["POST"])
+    app.add_api_route("/api/qq/qr.png", _api_qq_qr, methods=["GET"])
     app.add_api_route("/api/setup/options", _api_setup_options, methods=["GET"])
     app.add_api_route("/api/setup/companion", _api_setup_companion_get, methods=["GET"])
     app.add_api_route("/api/setup/companion", _api_setup_companion_save, methods=["POST"])
@@ -293,6 +296,166 @@ async def _api_user_telegram_save(request: Request):
         "hotStatus": hot_status, "note": note,
     })
 
+
+
+# ── QQ channel onboarding (scan to add) ───────────────────────────────────────
+
+def _qq_config() -> tuple[str, str, str]:
+    return (
+        config.get_str("channels", "qq", "appId", default="").strip(),
+        config.get_str("channels", "qq", "appSecret", default="").strip(),
+        config.get_str("channels", "qq", "chatId", default="").strip(),
+    )
+
+
+def _qq_live_bot():
+    from .qq_setup import qq_bot_from
+    return qq_bot_from(_active_bots)
+
+
+async def _stop_qq() -> bool:
+    """Stop only the QQ channel, leaving any other bot running."""
+    global _active_bots
+    bot = _qq_live_bot()
+    if bot is None:
+        return False
+    try:
+        await bot.stop_async()
+    except Exception as exc:  # pragma: no cover - shutdown is best-effort
+        logger.warning("[QQ] stop failed: %s", exc)
+    _active_bots = [b for b in _active_bots if b is not bot]
+    return True
+
+
+async def _qq_resolve_share_url(*, refresh: bool = False) -> str | None:
+    """Mint (or reuse) the bot's "add me" link, with or without a live bot."""
+    from . import qq_setup
+
+    app_id, secret, _ = _qq_config()
+    if not app_id or not secret:
+        return None
+
+    bot = _qq_live_bot()
+    throwaway = None
+    if bot is None:
+        from ..channels.qq_bot import QQBot
+        throwaway = QQBot(session_manager=None, app_id=app_id, app_secret=secret)  # type: ignore[arg-type]
+        bot = throwaway
+    try:
+        return await qq_setup.ensure_share_url(bot, app_id, refresh=refresh)
+    finally:
+        if throwaway is not None:
+            await throwaway.stop_async()
+
+
+async def _api_qq_state(request: Request):
+    """Credential / connection status for the QQ setup card (polled)."""
+    from . import qq_setup
+
+    app_id, secret, chat_id = _qq_config()
+    has_credentials = bool(app_id and secret)
+    share_url = qq_setup.cached_share_url(app_id) if has_credentials else None
+    return JSONResponse(qq_setup.build_state(
+        _qq_live_bot(),
+        app_id=app_id,
+        chat_id=chat_id,
+        has_credentials=has_credentials,
+        share_url=share_url,
+    ))
+
+
+async def _api_qq_qr(request: Request):
+    """PNG QR code for the bot's add-me link — the "just scan it" step."""
+    from . import qq_setup
+
+    refresh = request.query_params.get("refresh") in ("1", "true", "yes")
+    app_id, secret, _ = _qq_config()
+    if not (app_id and secret):
+        return JSONResponse(
+            {"error": "先填 AppID 和 AppSecret（q.qq.com 机器人管理页里复制，只需要一次）"},
+            status_code=400,
+        )
+
+    url = await _qq_resolve_share_url(refresh=refresh)
+    if not url:
+        return JSONResponse(
+            {
+                "error": "生成分享链接失败——凭据不对，或机器人还没通过沙箱配置",
+                "fallbackUrl": qq_setup.CONSOLE_SANDBOX_URL,
+            },
+            status_code=502,
+        )
+
+    try:
+        png = qq_setup.render_qr_png(url)
+    except RuntimeError as exc:
+        return JSONResponse({"error": str(exc), "scanUrl": url}, status_code=500)
+
+    return Response(
+        png,
+        media_type="image/png",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+async def _api_qq_credentials(request: Request):
+    """Save / clear QQ credentials, hot-restart the channel, return the QR link."""
+    from ..core import local_settings
+
+    body = await request.json() if await request.body() else {}
+    body = body or {}
+    clear = bool(body.get("clear"))
+    app_id = str(body.get("appId") or "").strip()
+    app_secret = str(body.get("appSecret") or "").strip()
+
+    if clear:
+        local_settings.set_qq(app_id="", app_secret="")
+        stopped = await _stop_qq()
+        return JSONResponse({
+            "ok": True, "hasCredentials": False,
+            "stopped": stopped, "note": "QQ 凭据已清除。" if stopped else "QQ 凭据已清除。",
+        })
+
+    if not app_id or not app_id.isdigit() or not (6 <= len(app_id) <= 20):
+        return JSONResponse(
+            {"error": "AppID 是纯数字（q.qq.com → 开发设置 → AppID），别填机器人 QQ 号"},
+            status_code=400,
+        )
+    if len(app_secret) < 16:
+        return JSONResponse(
+            {"error": "AppSecret 看起来不完整（32 位左右；忘了就在后台重新生成一次）"},
+            status_code=400,
+        )
+
+    local_settings.set_qq(app_id=app_id, app_secret=app_secret)
+    await _stop_qq()
+
+    started = False
+    note = "凭据已保存。"
+    if _provider is None:
+        note = "凭据已保存，但还没有 LLM key —— 填完 key 后 QQ 渠道才会启动。"
+    else:
+        try:
+            started_names = await _maybe_start_channels()
+            started = "qq" in started_names
+            note = (
+                "QQ 机器人已上线，扫码后就能聊。" if started
+                else "凭据已保存，但 QQ 渠道没起来——核对 AppID/AppSecret，或看 data/daemon.log。"
+            )
+        except Exception as exc:
+            logger.exception("[QQ] hot start failed: %s", exc)
+            note = "凭据已保存，但启动失败，请看日志。"
+
+    scan_url = await _qq_resolve_share_url(refresh=True)
+    if not scan_url:
+        note = note.rstrip("。") + "；分享链接也没能生成，可先用控制台二维码。"
+    return JSONResponse({
+        "ok": True,
+        "hasCredentials": True,
+        "started": started,
+        "scanUrl": scan_url,
+        "note": note,
+    })
 
 
 # ── Companion setup wizard ────────────────────────────────────────────────────
@@ -850,9 +1013,28 @@ async def _api_transcribe(request: Request):
 
 
 
+def _channel_type(bot: Any) -> str:
+    """Map a bot instance to its channel name (``telegram`` / ``qq`` / …)."""
+    name = type(bot).__name__
+    low = name.lower()
+    if "telegram" in low:
+        return "telegram"
+    if "discord" in low:
+        return "discord"
+    if "whatsapp" in low:
+        return "whatsapp"
+    if "qq" in low:
+        return "qq"
+    return name
+
+
 async def _maybe_start_channels() -> list[str]:
-    """Start channels whose tokens are now configured but not yet running."""
-    global _active_bots
+    """Start channels whose tokens are now configured but not yet running.
+
+    Returns only channels that are actually live — a bot whose start-up blew up
+    (bad credentials, gateway refused) is *not* reported as running, so the
+    dashboard does not claim success it cannot back up.
+    """
     if _provider is None:
         return []
 
@@ -867,32 +1049,29 @@ async def _maybe_start_channels() -> list[str]:
     wa_token = config.get_str("channels", "whatsapp", "token", default="")
     if wa_phone and wa_token:
         wanted.append("whatsapp")
+    qq_app_id = config.get_str("channels", "qq", "appId", default="")
+    qq_secret = config.get_str("channels", "qq", "appSecret", default="")
+    if qq_app_id and qq_secret:
+        wanted.append("qq")
 
     if not wanted:
         return []
 
-    running_types = set()
-    for bot in _active_bots:
-        cls_name = type(bot).__name__.lower()
-        if "telegram" in cls_name:
-            running_types.add("telegram")
-        elif "discord" in cls_name:
-            running_types.add("discord")
-        elif "whatsapp" in cls_name:
-            running_types.add("whatsapp")
+    running_types = {_channel_type(bot) for bot in _active_bots}
 
     to_start = [ch for ch in wanted if ch not in running_types]
     if not to_start:
-        return list(running_types)
+        return sorted(running_types)
 
     try:
         from ..server import start_channels
-        new_bots = await start_channels(_provider, to_start, fastapi_app=_fastapi_app)
-        _active_bots.extend(new_bots)
-        return [ch for ch in wanted if ch in running_types or ch in to_start]
+        new_bots = [b for b in await start_channels(_provider, to_start, fastapi_app=_fastapi_app) if b]
+        if new_bots:
+            _active_bots.extend(new_bots)
+        return sorted(running_types | {_channel_type(b) for b in new_bots})
     except Exception as exc:
         logger.warning("[Web] Channel start failed: %s", exc)
-        return list(running_types)
+        return sorted(running_types)
 
 
 async def _stop_channels() -> bool:
@@ -914,15 +1093,7 @@ async def _api_channels_status():
     """Return status of messaging channels."""
     channels = []
     for bot in _active_bots:
-        cls_name = type(bot).__name__
-        if "Telegram" in cls_name:
-            ch_type = "telegram"
-        elif "Discord" in cls_name:
-            ch_type = "discord"
-        elif "WhatsApp" in cls_name:
-            ch_type = "whatsapp"
-        else:
-            ch_type = cls_name
+        ch_type = _channel_type(bot)
         channels.append({"type": ch_type, "running": True})
 
     running_types = {c["type"] for c in channels}
@@ -931,6 +1102,8 @@ async def _api_channels_status():
     dc_token = config.get_str("channels", "discord", "token", default="")
     wa_phone = config.get_str("channels", "whatsapp", "phoneNumberId", default="")
     wa_token = config.get_str("channels", "whatsapp", "token", default="")
+    qq_app_id = config.get_str("channels", "qq", "appId", default="")
+    qq_secret = config.get_str("channels", "qq", "appSecret", default="")
 
     if tg_token and "telegram" not in running_types:
         channels.append({"type": "telegram", "running": False, "tokenSet": True})
@@ -938,6 +1111,8 @@ async def _api_channels_status():
         channels.append({"type": "discord", "running": False, "tokenSet": True})
     if wa_phone and wa_token and "whatsapp" not in running_types:
         channels.append({"type": "whatsapp", "running": False, "tokenSet": True})
+    if qq_app_id and qq_secret and "qq" not in running_types:
+        channels.append({"type": "qq", "running": False, "tokenSet": True})
 
     return {"channels": channels}
 

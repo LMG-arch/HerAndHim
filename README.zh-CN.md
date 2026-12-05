@@ -202,6 +202,51 @@ key 默认沿用该厂商自己的配置，一般填 provider + model 就够了�
 没有 ElevenLabs key 的话，`pip install "herandhim[tts-local]"` + ffmpeg
 就够了：她用本地 faster-whisper 听你说，用本地 Piper 的声音回你，全程离线。
 
+### 接入 QQ 官方机器人（国内手机端）
+
+不想用 Telegram？接 QQ 开放平台（[q.qq.com](https://q.qq.com)）的**官方机器人**，
+群聊、单聊都能聊。走 WebSocket 长连接，**不需要公网 IP，也不用内网穿透**。
+
+**扫码就能用，不用手改配置。** 面板 → Settings → 「QQ 机器人」卡片：
+
+1. 把 q.qq.com「开发设置」里的 `AppID`、`AppSecret` 填一次，点「保存并生成二维码」
+   （这两个凭据没法扫码获得，是腾讯的安全设计；填一次之后就不用再管了）。
+2. 卡片里会出现**二维码**，手机 QQ 扫一下 → 打开机器人资料卡 → **添加到消息列表**
+   （想进群就选「添加到本群」）。
+3. 扫码后随手发一句话，面板会显示「已连接 · 已识别对话：`c2c:…`」——
+   目标会自动写进 `channels.qq.chatId`，**不需要你去查或填 openid**。
+
+也可以走配置文件或环境变量（`HERANDHIM_QQ_APP_ID` / `HERANDHIM_QQ_APP_SECRET`），
+效果一样：
+
+```json
+"channels": {
+  "qq": {
+    "appId": "102123456",
+    "appSecret": "xxxxxxxxxxxxxxxx",
+    "allowedUsers": [],
+    "allowProactive": true,
+    "proactiveMonthlyLimit": 3,
+    "voiceEnabled": false
+  }
+}
+```
+
+几个官方平台的事实，先说清楚免得踩坑：
+
+- **群里必须 @ 她**：官方只推送 `GROUP_AT_MESSAGE_CREATE`，没被 @ 的消息根本收不到。
+- **被动回复有额度**：同一条消息 60 分钟内最多回 5 条（机器人是群主/管理员时 50 条），
+  所以长回复会自动切成几条气泡。
+- **主动消息每月只有 4 条**（单聊/群聊各 4 条）。这是平台硬限，所以这里默认只花 3 条
+  （`proactiveMonthlyLimit`），一份回复的多个气泡共用 1 条额度，用完就安静下来、
+  不再硬撞 22009。想让主动消息彻底闭嘴就设 `"allowProactive": false`。
+- **语音默认关闭**（`voiceEnabled: false`）：官方接口没有「语音条」类型，音频只能当
+  文件发；文字和图片是稳的那条路。要试音频就把它改成 `true`。
+- **图片是走富媒体的**：先 `/files` 上传再 `msg_type=7` 发送，单聊和群聊的上传通道
+  互相独立；4.5 MB 以内最稳（自拍、截图都够）。
+- **IP 白名单**：如果连不上，去 q.qq.com「开发设置 → IP 白名单」把本机公网 IP 加进去，
+  否则网关会拒连。
+
 ---
 
 ## 🆚 和托管型产品比

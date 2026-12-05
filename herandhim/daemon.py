@@ -19,7 +19,9 @@ from . import config
 
 # ── Paths ────────────────────────────────────────────────────────────────────
 
-HERANDHIM_DIR = Path.home() / ".herandhim"
+# Honour HERANDHIM_HOME so a non-default install (e.g. on another drive) keeps
+# its pid/log/meta files next to its data instead of in the user's home dir.
+HERANDHIM_DIR = Path(os.environ.get("HERANDHIM_HOME") or (Path.home() / ".herandhim"))
 PID_FILE = HERANDHIM_DIR / "herandhim.pid"
 LOG_FILE = HERANDHIM_DIR / "daemon.log"
 META_FILE = HERANDHIM_DIR / "daemon.meta.json"
@@ -213,6 +215,23 @@ def _read_meta() -> dict:
 
 
 def _is_alive(pid: int) -> bool:
+    if os.name == "nt":
+        # os.kill(pid, 0) raises WinError 87 on Windows, so ask the kernel
+        # directly whether the process still exists.
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(0x1000, False, int(pid))  # QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                return False
+            return code.value == 259  # STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle(handle)
+
     try:
         os.kill(pid, 0)
         return True

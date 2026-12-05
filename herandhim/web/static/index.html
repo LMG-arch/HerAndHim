@@ -509,6 +509,70 @@
               </div>
             </div>
           </div>
+
+          <!-- ── QQ card (scan to add) ── -->
+          <div class="rounded-xl border border-surface-700/50 bg-surface-900/40 p-6">
+            <div class="flex items-start gap-4">
+              <div class="w-10 h-10 rounded-lg bg-[#12B7F5]/15 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5 text-[#12B7F5]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C7.03 2 3 5.58 3 10c0 2.4 1.35 4.58 3.47 6.05a9.9 9.9 0 0 1-1.4 3.36c-.31.4.04.96.52.86 1.65-.35 2.98-1.05 3.9-1.75.95.22 1.94.34 2.95.34 4.97 0 9-3.58 9-8.86S16.97 2 12 2zm-3.2 9.4a1.35 1.35 0 1 1 0-2.7 1.35 1.35 0 0 1 0 2.7zm6.4 0a1.35 1.35 0 1 1 0-2.7 1.35 1.35 0 0 1 0 2.7z"/></svg>
+              </div>
+              <div class="flex-1">
+                <div class="flex items-center gap-2 mb-1">
+                  <h3 class="text-white font-semibold">QQ 机器人（官方）</h3>
+                  <span id="qq-status-badge" class="text-[.6875rem] px-2 py-0.5 rounded-full bg-gray-700/40 text-gray-400">检查中…</span>
+                </div>
+                <p class="text-sm text-gray-400 leading-relaxed mb-4">
+                  两步接入：把 <a href="https://q.qq.com/qqbot/#/developer/developer-setting" target="_blank" rel="noopener" class="text-brand-300 hover:text-brand-200 underline">q.qq.com</a>
+                  的 AppID / AppSecret 填一次，然后<b class="text-gray-200">手机 QQ 扫码</b>把机器人加进消息列表或群里。
+                  不用改配置文件，也不用记 openid。
+                </p>
+
+                <div id="qq-cred-block">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="text-[.6875rem] text-gray-500 uppercase tracking-wide">AppID</label>
+                      <input id="qq-app-id" type="text" autocomplete="off" spellcheck="false" placeholder="1029xxxxxx"
+                        class="w-full mt-1.5 px-3.5 py-2.5 bg-surface-950 border border-surface-700/50 rounded-lg text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-brand-500/60 transition">
+                    </div>
+                    <div>
+                      <label class="text-[.6875rem] text-gray-500 uppercase tracking-wide">AppSecret</label>
+                      <input id="qq-app-secret" type="password" autocomplete="off" placeholder="••••••••••••••••"
+                        class="w-full mt-1.5 px-3.5 py-2.5 bg-surface-950 border border-surface-700/50 rounded-lg text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-brand-500/60 transition">
+                    </div>
+                  </div>
+                  <div class="mt-4 flex items-center gap-3">
+                    <button onclick="saveQQCredentials()" id="qq-save-btn" class="btn-primary !py-2 !px-5 text-sm">保存并生成二维码</button>
+                    <button onclick="clearQQCredentials()" id="qq-clear-btn" class="btn-ghost !py-2 !px-4 text-sm hidden">移除</button>
+                    <span id="qq-status-msg" class="text-sm text-gray-500"></span>
+                  </div>
+                </div>
+
+                <div id="qq-scan-block" class="mt-5 hidden">
+                  <div class="flex flex-col sm:flex-row items-start gap-5">
+                    <div class="bg-white p-3 rounded-xl shrink-0">
+                      <img id="qq-qr-img" alt="QQ 扫码添加机器人" class="w-[180px] h-[180px] block">
+                    </div>
+                    <div class="flex-1 text-sm text-gray-400 leading-relaxed">
+                      <p class="text-gray-200 font-medium mb-1">手机 QQ 扫一下 → 打开机器人资料卡 → 添加到消息列表</p>
+                      <p class="mt-1">想拉进群：扫码后选「添加到本群」，之后在群里 @ 她 才会回应（官方只推送 @ 的消息）。</p>
+                      <p id="qq-target-line" class="mt-2 text-emerald-400 hidden"></p>
+                      <p id="qq-qr-error" class="mt-2 text-amber-400 hidden"></p>
+                      <div class="mt-3 flex flex-wrap items-center gap-3">
+                        <button onclick="renderQQQr(true)" class="btn-ghost !py-1.5 !px-4 text-xs">重新生成</button>
+                        <a id="qq-open-link" href="#" target="_blank" rel="noopener"
+                           class="btn-ghost !py-1.5 !px-4 text-xs hidden">在浏览器打开链接</a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="text-xs text-gray-600 mt-4 leading-relaxed">
+                  主动消息：QQ 官方每月只给 4 条，这里默认每月 3 条（<code class="text-gray-400">proactiveMonthlyLimit</code>），超了自动不发。
+                  语音默认关闭（<code class="text-gray-400">voiceEnabled: false</code>），文字和图片优先。
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
 
       </div>
@@ -608,6 +672,7 @@ async function loadChatHistory(force = false) {
 
 // ── Integrations ─────────────────────────────────────────────────────────────
 async function loadIntegrations() {
+  loadQQState();
   const badge = document.getElementById('tg-status-badge');
   const clearBtn = document.getElementById('tg-clear-btn');
   const restartHint = document.getElementById('tg-restart-hint');
@@ -705,6 +770,189 @@ async function clearTelegramToken() {
     await loadIntegrations();
   } catch (e) {
     status.textContent = 'Network error';
+    status.className = 'text-sm text-red-400';
+  }
+}
+
+// ── QQ channel: one credential form, then scan-to-add ───────────────────────
+let _qqState = null;
+let _qqQrObjectUrl = null;
+
+function _qqBadge(text, cls) {
+  const b = document.getElementById('qq-status-badge');
+  if (!b) return;
+  b.className = 'text-[.6875rem] px-2 py-0.5 rounded-full ' + cls;
+  b.textContent = text;
+}
+
+async function loadQQState() {
+  const scanBlock = document.getElementById('qq-scan-block');
+  const targetLine = document.getElementById('qq-target-line');
+  const clearBtn = document.getElementById('qq-clear-btn');
+  const appIdInput = document.getElementById('qq-app-id');
+  if (!document.getElementById('qq-status-badge')) return;
+
+  try {
+    const r = await fetch('/api/qq/state', { credentials: 'include' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const s = await r.json();
+    _qqState = s;
+
+    if (clearBtn) clearBtn.classList.toggle('hidden', !s.hasCredentials);
+
+    if (!s.hasCredentials) {
+      _qqBadge('未配置', 'bg-gray-700/40 text-gray-400');
+      if (scanBlock) scanBlock.classList.add('hidden');
+      if (targetLine) targetLine.classList.add('hidden');
+      return;
+    }
+
+    if (s.running && s.target) _qqBadge('已连接', 'bg-emerald-500/15 text-emerald-300');
+    else if (s.running) _qqBadge('等待扫码', 'bg-amber-500/15 text-amber-300');
+    else _qqBadge('已保存 · 未启动', 'bg-gray-700/40 text-gray-400');
+
+    if (appIdInput && s.appId) appIdInput.placeholder = s.appId + '（已保存，填新的可覆盖）';
+
+    if (targetLine) {
+      if (s.target) {
+        const p = s.proactive || {};
+        targetLine.textContent = '已识别对话：' + s.target +
+          ' · 本月主动消息 ' + (p.used || 0) + '/' + (p.limit || 0);
+        targetLine.classList.remove('hidden');
+      } else {
+        targetLine.classList.add('hidden');
+      }
+    }
+
+    if (scanBlock) scanBlock.classList.remove('hidden');
+    const img = document.getElementById('qq-qr-img');
+    if (img && !img.getAttribute('src')) await renderQQQr(false);
+  } catch (e) {
+    _qqBadge('状态读取失败', 'bg-red-500/15 text-red-300');
+  }
+}
+
+async function renderQQQr(refresh) {
+  const img = document.getElementById('qq-qr-img');
+  const errBox = document.getElementById('qq-qr-error');
+  const openLink = document.getElementById('qq-open-link');
+  if (!img) return;
+
+  if (errBox) errBox.classList.add('hidden');
+  img.style.opacity = '.35';
+
+  try {
+    const url = '/api/qq/qr.png' + (refresh ? '?refresh=1' : '');
+    const r = await fetch(url, { credentials: 'include' });
+    if (!r.ok) {
+      const body = await r.json().catch(() => ({}));
+      const e = new Error(body.error || ('二维码生成失败 (HTTP ' + r.status + ')'));
+      e.fallbackUrl = body.fallbackUrl;
+      throw e;
+    }
+    const blob = await r.blob();
+    if (_qqQrObjectUrl) URL.revokeObjectURL(_qqQrObjectUrl);
+    _qqQrObjectUrl = URL.createObjectURL(blob);
+    img.src = _qqQrObjectUrl;
+
+    const st = await fetch('/api/qq/state', { credentials: 'include' })
+      .then((x) => x.json()).catch(() => null);
+    if (openLink) {
+      if (st && st.scanUrl) {
+        openLink.href = st.scanUrl;
+        openLink.textContent = '在浏览器打开链接';
+        openLink.classList.remove('hidden');
+      } else {
+        openLink.classList.add('hidden');
+      }
+    }
+  } catch (e) {
+    if (errBox) {
+      errBox.textContent = e.message || '二维码生成失败';
+      errBox.classList.remove('hidden');
+    }
+    if (openLink && e.fallbackUrl) {
+      openLink.href = e.fallbackUrl;
+      openLink.textContent = '去控制台拿官方二维码';
+      openLink.classList.remove('hidden');
+    }
+  } finally {
+    img.style.opacity = '1';
+  }
+}
+
+async function saveQQCredentials() {
+  const btn = document.getElementById('qq-save-btn');
+  const status = document.getElementById('qq-status-msg');
+  const appId = document.getElementById('qq-app-id').value.trim();
+  const appSecret = document.getElementById('qq-app-secret').value.trim();
+
+  if (!appId || !appSecret) {
+    status.textContent = 'AppID 和 AppSecret 都要填（q.qq.com → 开发设置）';
+    status.className = 'text-sm text-amber-400';
+    return;
+  }
+
+  btn.disabled = true;
+  status.textContent = '保存并启动中…';
+  status.className = 'text-sm text-gray-500';
+
+  try {
+    const r = await fetch('/api/qq/credentials', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ appId, appSecret }),
+    });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      status.textContent = body.error || ('保存失败 (HTTP ' + r.status + ')');
+      status.className = 'text-sm text-red-400';
+    } else {
+      status.textContent = body.note || '已保存';
+      status.className = 'text-sm text-emerald-400';
+      document.getElementById('qq-app-secret').value = '';
+      document.getElementById('qq-scan-block').classList.remove('hidden');
+      await renderQQQr(true);
+      await loadQQState();
+    }
+  } catch (e) {
+    status.textContent = '网络错误';
+    status.className = 'text-sm text-red-400';
+  }
+  btn.disabled = false;
+}
+
+async function clearQQCredentials() {
+  if (!confirm('移除 QQ 机器人凭据？机器人会立即下线，之后可以重新扫码接入。')) return;
+  const status = document.getElementById('qq-status-msg');
+  const appIdInput = document.getElementById('qq-app-id');
+  status.textContent = '移除中…';
+  status.className = 'text-sm text-gray-500';
+
+  try {
+    const r = await fetch('/api/qq/credentials', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clear: true }),
+    });
+    if (!r.ok) {
+      const body = await r.json().catch(() => ({}));
+      status.textContent = body.error || '移除失败';
+      status.className = 'text-sm text-red-400';
+      return;
+    }
+    status.textContent = '已移除';
+    status.className = 'text-sm text-emerald-400';
+    if (appIdInput) { appIdInput.value = ''; appIdInput.placeholder = '1029xxxxxx'; }
+    document.getElementById('qq-app-secret').value = '';
+    const img = document.getElementById('qq-qr-img');
+    if (img) img.removeAttribute('src');
+    document.getElementById('qq-scan-block').classList.add('hidden');
+    await loadQQState();
+  } catch (e) {
+    status.textContent = '网络错误';
     status.className = 'text-sm text-red-400';
   }
 }

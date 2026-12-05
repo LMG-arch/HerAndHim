@@ -475,6 +475,61 @@ With no ElevenLabs key, `pip install "herandhim[tts-local]"` + ffmpeg is all
 it takes: she hears you through local faster-whisper and answers in her own
 local Piper voice, fully offline.
 
+### QQ official bot (QQ 官方机器人)
+
+Telegram not your thing? The QQ channel talks to Tencent's **official** bot
+platform ([q.qq.com](https://q.qq.com)) instead — group chats and DMs, over a
+WebSocket gateway, so **no public URL and no port-forwarding** are needed.
+
+**Scan once, then you're chatting — no hand-editing config.** Dashboard →
+Settings → the "QQ 机器人（官方）" card:
+
+1. Paste `AppID` / `AppSecret` from q.qq.com's developer settings once and hit
+   "保存并生成二维码" (Tencent does not hand these out by scanning — that one
+   paste is unavoidable, everything after it is automatic).
+2. A **QR code** appears. Scan it with mobile QQ → the bot's profile card opens
+   → **add it to your message list** (or "add to this group" for a group).
+3. Send her one message. The card flips to "已连接 · 已识别对话：`c2c:…`" —
+   the target is stored in `channels.qq.chatId` for you, so **nobody has to look
+   up an openid**.
+
+The config file and `HERANDHIM_QQ_APP_ID` / `HERANDHIM_QQ_APP_SECRET` still
+work and do the same thing:
+
+```json
+"channels": {
+  "qq": {
+    "appId": "102123456",
+    "appSecret": "xxxxxxxxxxxxxxxx",
+    "allowedUsers": [],
+    "allowProactive": true,
+    "proactiveMonthlyLimit": 3,
+    "voiceEnabled": false
+  }
+}
+```
+
+Platform facts worth knowing before you debug something that is not a bug:
+
+- **In groups she only hears @mentions** — the platform only pushes
+  `GROUP_AT_MESSAGE_CREATE`.
+- **Passive replies are capped** — 5 replies per inbound message within 60
+  minutes (50 when the bot administers the group). Longer answers are split
+  into several bubbles.
+- **Proactive messages: 4 per chat per month.** That is the hard platform cap,
+  so this channel spends at most 3 (`proactiveMonthlyLimit`) and shares one
+  credit across all bubbles of a single reply; when the budget is gone she goes
+  quiet instead of hammering the API for `22009`. `"allowProactive": false`
+  turns unprompted messages off entirely.
+- **Voice is off by default** (`voiceEnabled: false`) — the platform has no
+  voice-bubble type, so audio can only arrive as a file. Text and images are
+  the reliable path; flip the flag if you want to experiment with audio.
+- **Images go through rich media** — upload via `/files`, then send with
+  `msg_type=7`; c2c and group uploads are separate channels. Under 4.5 MB is
+  safest (selfies and screenshots fit fine).
+- **IP allow-list** — if the gateway refuses to connect, add your public IP
+  under "开发设置 → IP 白名单" on q.qq.com.
+
 ---
 
 ## 🧠 Memory & compaction

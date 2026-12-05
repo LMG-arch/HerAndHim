@@ -58,6 +58,7 @@ from telegram.ext import (
 
 from .. import config
 from ..core.humanize import humanize_gap, maybe_react, reply_delay, send_burst
+from .textkit import clean_response, split_message
 
 if TYPE_CHECKING:
     from ..session_manager import SessionManager
@@ -827,53 +828,10 @@ class TelegramBot:
 
 # ── Utility ───────────────────────────────────────────────────────────────────
 
-_LEAKED_TOOL_RE = re.compile(
-    r'<\s*\|?\s*(?:DSML|antml)\s*\|\s*function_calls[^>]*>'
-    r'[\s\S]*?'
-    r'<\s*/\s*\|?\s*(?:DSML|antml)\s*\|\s*function_calls\s*>',
-    re.IGNORECASE,
-)
-
-
-_PROGRESS_LINE_RE = re.compile(r'\n\n.{0,60}[：:]\s*\n\n')
-
-
-def _clean_response(text: str) -> str:
-    """Strip leaked tool-call XML/DSML markup and excess whitespace."""
-    text = _LEAKED_TOOL_RE.sub('', text)
-    text = re.sub(r'\n{3,}', '\n\n', text)
-    for _ in range(10):
-        cleaned = _PROGRESS_LINE_RE.sub('\n\n', text)
-        if cleaned == text:
-            break
-        text = cleaned
-    return text.strip()
-
-
-def _split_message(text: str, limit: int = 4096) -> list[str]:
-    """Split text into chunks respecting natural boundaries.
-
-    Tries paragraph breaks first, then newlines, then word boundaries,
-    and only falls back to a hard character cut as a last resort.
-    """
-    if len(text) <= limit:
-        return [text]
-    chunks: list[str] = []
-    min_break = limit // 3
-    while text:
-        if len(text) <= limit:
-            chunks.append(text)
-            break
-        split_at = text.rfind('\n\n', min_break, limit)
-        if split_at < min_break:
-            split_at = text.rfind('\n', min_break, limit)
-        if split_at < min_break:
-            split_at = text.rfind(' ', min_break, limit)
-        if split_at < min_break:
-            split_at = limit
-        chunks.append(text[:split_at].rstrip())
-        text = text[split_at:].lstrip()
-    return chunks
+# Text helpers live in ``channels/textkit`` so every channel shares one copy.
+# These aliases keep the historical private names importable.
+_clean_response = clean_response
+_split_message = split_message
 
 
 def create_bot(session_manager: "SessionManager") -> TelegramBot:
