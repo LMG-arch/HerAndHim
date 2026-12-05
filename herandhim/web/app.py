@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import anyio
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, Response
@@ -31,6 +32,7 @@ from ..core.llm.base import LLMProvider
 from ..core.persistent_agent import PersistentAgent
 from ..core.session_store import SessionStore
 from ..core.skill_loader import SkillRegistry
+from . import llm_setup
 
 logger = logging.getLogger(__name__)
 
@@ -139,6 +141,12 @@ def create_app(
     app.add_api_route("/api/tools/{name}", _api_tool_disconnect, methods=["DELETE"])
     app.add_api_route("/api/config", _api_config_get, methods=["GET"])
     app.add_api_route("/api/config", _api_config_save, methods=["POST"])
+    app.add_api_route("/api/llm/settings", _api_llm_settings_get, methods=["GET"])
+    app.add_api_route("/api/llm/settings", _api_llm_settings_save, methods=["POST"])
+    app.add_api_route("/api/llm/test", _api_llm_test, methods=["POST"])
+    app.add_api_route("/api/image/settings", _api_image_settings_get, methods=["GET"])
+    app.add_api_route("/api/image/settings", _api_image_settings_save, methods=["POST"])
+    app.add_api_route("/api/image/test", _api_image_test, methods=["POST"])
     app.add_api_route("/api/skills", _api_skills, methods=["GET"])
     app.add_api_route("/api/status", _api_status, methods=["GET"])
     app.add_api_route("/api/memories", _api_memories, methods=["GET"])
@@ -704,6 +712,118 @@ async def _api_config_save(request: Request):
         "providerReady": _provider is not None,
         "channelsStarted": channels_started,
     }
+
+
+# ── LLM / 图像生成设置 ─────────────────────────────────────────────────────────
+
+def _config_file_path():
+    cfg_path = config.config_path()
+    if cfg_path is None:
+        cfg_path = config.HERANDHIM_HOME / "herandhim.json"
+    return cfg_path
+
+
+def _apply_and_hot_reload(apply_fn, payload: dict) -> dict:
+    """Validate → write → hot-reload the provider. Chinese errors throughout."""
+    global _provider
+
+    cfg_path = _config_file_path()
+    try:
+        apply_fn(payload)
+    except Exception as exc:
+        return {"ok": False, "error": f"配置写入失败：{exc}"}
+
+    try:
+        llm_setup.save_config(cfg_path)
+    except Exception as exc:
+        return {"ok": False, "error": f"保存失败：{exc}"}
+
+    _reset_agent()
+    provider_ready = _provider is not None
+    if _build_provider_fn:
+        try:
+            _provider = _build_provider_fn()
+            provider_ready = _provider is not None
+        except Exception as exc:
+            logger.warning("[Web] 模型重建失败: %s", exc)
+            _provider = None
+            provider_ready = False
+            return {
+                "ok": True,
+                "providerReady": False,
+                "warning": f"配置已保存，但模型初始化失败：{exc}",
+            }
+    return {"ok": True, "providerReady": provider_ready}
+
+
+async def _api_llm_settings_get():
+    try:
+        return llm_setup.llm_settings_snapshot()
+    except Exception as exc:
+        return JSONResponse({"error": f"读取模型设置失败：{exc}"}, status_code=500)
+
+
+async def _api_llm_settings_save(request: Request):
+    try:
+        payload = await request.json()
+        if not isinstance(payload, dict):
+            return JSONResponse({"ok": False, "error": "请求体必须是 JSON 对象"}, status_code=400)
+    except Exception:
+        return JSONResponse({"ok": False, "error": "无法解析请求内容，请检查是否为合法 JSON"}, status_code=400)
+
+    errors = llm_setup.validate_llm_payload(payload)
+    if errors:
+        return JSONResponse({"ok": False, "error": "；".join(errors)}, status_code=400)
+
+    result = _apply_and_hot_reload(llm_setup.apply_llm_settings, payload)
+    status = 200 if result.get("ok") else 500
+    return JSONResponse(result, status_code=status)
+
+
+async def _api_image_settings_get():
+    try:
+        return llm_setup.image_settings_snapshot()
+    except Exception as exc:
+        return JSONResponse({"error": f"读取图像设置失败：{exc}"}, status_code=500)
+
+
+async def _api_image_settings_save(request: Request):
+    try:
+        payload = await request.json()
+        if not isinstance(payload, dict):
+            return JSONResponse({"ok": False, "error": "请求体必须是 JSON 对象"}, status_code=400)
+    except Exception:
+        return JSONResponse({"ok": False, "error": "无法解析请求内容，请检查是否为合法 JSON"}, status_code=400)
+
+    errors = llm_setup.validate_image_payload(payload)
+    if errors:
+        return JSONResponse({"ok": False, "error": "；".join(errors)}, status_code=400)
+
+    # 图像后端由 skills.* 配置，不依赖 LLM provider —— 即使 LLM 未就绪也要能保存。
+    cfg_path = _config_file_path()
+    try:
+        llm_setup.apply_image_settings(payload)
+        llm_setup.save_config(cfg_path)
+    except Exception as exc:
+        return JSONResponse({"ok": False, "error": f"保存失败：{exc}"}, status_code=500)
+
+    _reset_agent()  # 图像生成器随 agent 重建读取新配置，立即生效
+    return {"ok": True, "providerReady": _provider is not None}
+
+
+async def _api_llm_test():
+    """真实调用一次模型（一个回合），返回中文成功/失败信息。"""
+    result = await llm_setup.test_llm_call()
+    return JSONResponse(result, status_code=200 if result.get("ok") else 502)
+
+
+async def _api_image_test():
+    """真实调用一次图像生成，返回预览图或中文错误。"""
+    try:
+        result = await anyio.to_thread.run_sync(llm_setup.test_image_call)
+    except Exception as exc:  # pragma: no cover - defensive
+        result = {"ok": False, "error": f"生成失败：{exc}"}
+    return JSONResponse(result, status_code=200 if result.get("ok") else 502)
 
 
 async def _api_skills():

@@ -178,31 +178,31 @@
       <nav class="flex-1 px-3 space-y-1">
         <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item w-full text-left px-3.5 py-2.5 text-[.95rem] flex items-center gap-3 text-gray-400 font-medium">
           <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/></svg>
-          Today
+          今日
         </button>
         <button onclick="switchTab('chat')" id="nav-chat" class="nav-item w-full text-left px-3.5 py-2.5 text-[.95rem] flex items-center gap-3 text-gray-400 font-medium">
           <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H8l-5 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-          Chat
+          聊天
         </button>
         <button onclick="switchTab('memories')" id="nav-memories" class="nav-item w-full text-left px-3.5 py-2.5 text-[.95rem] flex items-center gap-3 text-gray-400 font-medium">
           <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M6 3h12l3 6-9 12L3 9z"/><path d="M3 9h18M9 3l3 6 3-6"/></svg>
-          Memories
+          记忆
         </button>
         <button onclick="switchTab('moments')" id="nav-moments" class="nav-item w-full text-left px-3.5 py-2.5 text-[.95rem] flex items-center gap-3 text-gray-400 font-medium">
           <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
-          Moments
+          动态
         </button>
         <button onclick="switchTab('tools')" id="nav-tools" class="nav-item w-full text-left px-3.5 py-2.5 text-[.95rem] flex items-center gap-3 text-gray-400 font-medium">
           <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-          Arsenal
+          技能
         </button>
         <button onclick="switchTab('integrations')" id="nav-integrations" class="nav-item w-full text-left px-3.5 py-2.5 text-[.95rem] flex items-center gap-3 text-gray-400 font-medium">
           <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path d="M4 12a4 4 0 014-4h2v2H8a2 2 0 100 4h2v2H8a4 4 0 01-4-4z"/><path d="M20 12a4 4 0 01-4 4h-2v-2h2a2 2 0 100-4h-2V8h2a4 4 0 014 4z"/><path d="M8 12h8"/></svg>
-          Connections
+          接入
         </button>
         <button onclick="switchTab('settings')" id="nav-settings" class="nav-item w-full text-left px-3.5 py-2.5 text-[.95rem] flex items-center gap-3 text-gray-400 font-medium">
           <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>
-          Settings
+          设置
         </button>
       </nav>
 
@@ -212,7 +212,7 @@
           <div class="flex items-center gap-2.5 mb-3">
             <div class="orb w-8 h-8 shrink-0"></div>
             <div class="min-w-0">
-              <div id="sidebar-companion-name" class="text-[.9rem] font-medium text-white truncate">Your companion</div>
+              <div id="sidebar-companion-name" class="text-[.9rem] font-medium text-white truncate">你的伴侣</div>
               <div class="text-[.7rem] text-brand-300 flex items-center gap-1.5"><span id="brand-status-dot" class="w-1.5 h-1.5 rounded-full shrink-0 bg-brand-400"></span><span id="brand-status-text">close &amp; present</span></div>
             </div>
           </div>
@@ -226,7 +226,7 @@
 
       <!-- Header -->
       <header class="h-[48px] bg-surface-950 border-b border-surface-700/30 flex items-center px-8 shrink-0">
-        <h1 id="page-title" class="text-sm font-medium text-gray-400 tracking-tight">Dashboard</h1>
+        <h1 id="page-title" class="text-sm font-medium text-gray-400 tracking-tight">仪表盘</h1>
         <div class="ml-auto flex items-center gap-3">
           <span id="header-provider" class="text-[.6875rem] bg-brand-900/30 text-brand-300 px-2.5 py-1 rounded-full font-medium"></span>
         </div>
@@ -238,7 +238,7 @@
         <!-- ═══ Today (landing) ═══════════════════════════════════════════ -->
         <div id="tab-dashboard" class="tab-content p-6 lg:p-12 fade-in max-w-[1080px] mx-auto w-full">
           <div class="text-[.7rem] uppercase tracking-[.22em] text-gray-500 mb-2" id="today-date">—</div>
-          <h1 class="text-4xl lg:text-[2.75rem] text-white mb-7 leading-tight" id="today-greeting">Good day.</h1>
+          <h1 class="text-4xl lg:text-[2.75rem] text-white mb-7 leading-tight" id="today-greeting">你好呀。</h1>
 
           <!-- Latest photos carousel (falls back to the default scenic when empty) -->
           <div id="today-carousel" onclick="switchTab('moments')"
@@ -255,17 +255,17 @@
             <div class="flex items-center gap-3.5 mb-4">
               <div class="orb w-12 h-12 shrink-0"></div>
               <div class="flex-1 min-w-0">
-                <div id="today-companion-name" class="font-display text-[1.4rem] text-white leading-none">Your companion</div>
+                <div id="today-companion-name" class="font-display text-[1.4rem] text-white leading-none">你的伴侣</div>
                 <div class="text-[.78rem] text-brand-300 flex items-center gap-1.5 mt-1.5">
                   <span class="w-1.5 h-1.5 rounded-full bg-brand-400 pulse-dot"></span>
-                  <span id="today-presence">here with you</span>
+                  <span id="today-presence">在陪你</span>
                   <span id="today-remember-count" class="text-gray-500"></span>
                 </div>
               </div>
             </div>
-            <div id="today-prompt" class="rounded-2xl bg-white/[.03] border border-white/5 px-4 py-3 text-[.93rem] text-gray-200 leading-relaxed mb-3">Hey — I'm here whenever you want to talk.</div>
+            <div id="today-prompt" class="rounded-2xl bg-white/[.03] border border-white/5 px-4 py-3 text-[.93rem] text-gray-200 leading-relaxed mb-3">嗨，想聊的时候我都在。</div>
             <form id="today-quick-form" onsubmit="return quickTalk(event)" class="flex gap-2 items-center rounded-full border border-white/10 bg-white/[.03] pl-4 pr-1.5 py-1.5">
-              <input id="today-quick-input" autocomplete="off" class="flex-1 bg-transparent outline-none text-[.9rem] text-gray-100 placeholder:text-gray-500" placeholder="Talk to them…">
+              <input id="today-quick-input" autocomplete="off" class="flex-1 bg-transparent outline-none text-[.9rem] text-gray-100 placeholder:text-gray-500" placeholder="和 TA 说点什么…">
               <button type="submit" class="btn-love w-9 h-9 rounded-full flex items-center justify-center shrink-0">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
               </button>
@@ -276,25 +276,25 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
             <div class="rounded-2xl border border-white/[.06] p-5" style="background: rgba(255,255,255,.025);">
               <div class="font-display text-[2.1rem] text-brand-300 leading-none" id="stat-streak">—</div>
-              <div class="text-[.95rem] text-white mt-2">day streak</div>
-              <div class="text-[.78rem] text-gray-500 mt-0.5" id="stat-streak-sub">Days you've talked</div>
+              <div class="text-[.95rem] text-white mt-2">连续聊天天数</div>
+              <div class="text-[.78rem] text-gray-500 mt-0.5" id="stat-streak-sub">你来聊天的天数</div>
             </div>
             <div class="rounded-2xl border border-white/[.06] p-5" style="background: rgba(255,255,255,.025);">
               <div class="font-display text-[2.1rem] text-brand-300 leading-none" id="stat-memories">—</div>
-              <div class="text-[.95rem] text-white mt-2">memories kept</div>
-              <div class="text-[.78rem] text-gray-500 mt-0.5">What they know about you</div>
+              <div class="text-[.95rem] text-white mt-2">条记忆</div>
+              <div class="text-[.78rem] text-gray-500 mt-0.5">关于你，TA 记住的事</div>
             </div>
             <div class="rounded-2xl border border-white/[.06] p-5" style="background: rgba(255,255,255,.025);">
               <div class="font-display text-[2.1rem] text-brand-300 leading-none" id="stat-level">—</div>
-              <div class="text-[.95rem] text-white mt-2">connection</div>
-              <div class="text-[.78rem] text-gray-500 mt-0.5" id="stat-level-sub">Your bond so far</div>
+              <div class="text-[.95rem] text-white mt-2">羁绊</div>
+              <div class="text-[.78rem] text-gray-500 mt-0.5" id="stat-level-sub">你们的羁绊进度</div>
             </div>
           </div>
 
-          <!-- What they remember (preview) -->
+          <!-- TA 的记忆 (preview) -->
           <div class="flex items-end justify-between mb-4">
             <h2 class="text-2xl text-white">What <span id="today-remember-name">they</span> remember</h2>
-            <button onclick="switchTab('memories')" class="text-[.85rem] text-brand-300 hover:text-brand-200 transition">See all memories →</button>
+            <button onclick="switchTab('memories')" class="text-[.85rem] text-brand-300 hover:text-brand-200 transition">查看全部记忆 →</button>
           </div>
           <div id="today-memories" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div class="rounded-2xl border border-white/[.06] bg-white/[.02] p-4 h-[96px] animate-pulse"></div>
@@ -308,7 +308,7 @@
           <div id="chat-messages" class="flex-1 overflow-y-auto chat-scroll px-6 py-8 space-y-5">
             <div class="text-center py-16">
               <img src="/static/logo.png" alt="her & him" class="w-14 h-14 mx-auto mb-4 rounded-xl opacity-50">
-              <p class="text-gray-500 text-[.8125rem] mb-1">Send a message to start chatting.</p>
+              <p class="text-gray-500 text-[.8125rem] mb-1">发条消息开始聊天吧。</p>
               <p class="text-[.6875rem] text-gray-600">Commands: <code class="text-gray-500">/compact</code> <code class="text-gray-500">/status</code> <code class="text-gray-500">/clear</code></p>
             </div>
           </div>
@@ -318,17 +318,17 @@
               <button onclick="clearImageAttachment()" class="text-gray-500 hover:text-white text-xs">&times; Remove</button>
             </div>
             <form id="chat-form" class="flex gap-3 max-w-[900px] mx-auto items-center">
-              <input id="chat-input" type="text" placeholder="Type a message..."
+              <input id="chat-input" type="text" placeholder="输入消息…"
                 class="input-field flex-1 !rounded-xl !py-3 !px-4 !bg-surface-950 !text-[.8125rem]"
                 autocomplete="off">
               <input type="file" id="image-upload" accept="image/*" class="hidden" onchange="handleImageSelect(event)">
-              <button type="button" onclick="document.getElementById('image-upload').click()" title="Attach image"
+              <button type="button" onclick="document.getElementById('image-upload').click()" title="发送图片"
                 class="w-10 h-10 flex items-center justify-center rounded-xl bg-surface-800 hover:bg-surface-700 text-gray-400 hover:text-white transition-colors shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
                 </svg>
               </button>
-              <button type="button" id="mic-btn" onclick="toggleMic()" title="Voice input"
+              <button type="button" id="mic-btn" onclick="toggleMic()" title="语音输入"
                 class="w-10 h-10 flex items-center justify-center rounded-xl bg-surface-800 hover:bg-surface-700 text-gray-400 hover:text-white transition-colors shrink-0">
                 <svg id="mic-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
@@ -351,12 +351,12 @@
         <div id="tab-tools" class="tab-content hidden p-8 fade-in max-w-[1500px] mx-auto">
           <div class="mb-6 flex items-start justify-between gap-4">
             <div>
-              <h2 class="text-xl font-bold text-white tracking-tight">Arsenal</h2>
-              <p id="tools-count" class="text-sm text-gray-500 mt-1">Loading…</p>
+              <h2 class="text-xl font-bold text-white tracking-tight">技能</h2>
+              <p id="tools-count" class="text-sm text-gray-500 mt-1">加载中…</p>
             </div>
             <button onclick="switchTab('integrations')"
                     class="btn-ghost text-sm shrink-0">
-              Manage Telegram bot →
+              Manage Telegram 机器人 →
             </button>
           </div>
 
@@ -364,32 +364,32 @@
           <div class="flex flex-wrap items-center gap-2 mb-8">
             <button data-filter="all"
               class="tools-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white text-black"
-              onclick="setToolsFilter('all')">All</button>
+              onclick="setToolsFilter('all')">全部</button>
             <button data-filter="activated"
               class="tools-chip px-3 py-1.5 rounded-full text-xs font-medium bg-surface-800/60 text-gray-300 hover:bg-surface-700"
-              onclick="setToolsFilter('activated')">Connected</button>
+              onclick="setToolsFilter('activated')">已接入</button>
             <button data-filter="not_connected"
               class="tools-chip px-3 py-1.5 rounded-full text-xs font-medium bg-surface-800/60 text-gray-300 hover:bg-surface-700"
-              onclick="setToolsFilter('not_connected')">Not connected</button>
+              onclick="setToolsFilter('not_connected')">未接入</button>
             <button data-filter="coming_soon"
               class="tools-chip px-3 py-1.5 rounded-full text-xs font-medium bg-surface-800/60 text-gray-300 hover:bg-surface-700"
-              onclick="setToolsFilter('coming_soon')">Coming soon</button>
+              onclick="setToolsFilter('coming_soon')">敬请期待</button>
           </div>
 
           <!-- Premium section -->
           <div class="mb-2 flex items-baseline justify-between">
-            <h3 class="text-base font-semibold text-white">Premium Tools</h3>
+            <h3 class="text-base font-semibold text-white">高级技能</h3>
             <span id="tools-premium-count" class="text-xs text-gray-500"></span>
           </div>
-          <p class="text-xs text-gray-500 mb-4">High-leverage integrations — connect to unlock superpowers.</p>
+          <p class="text-xs text-gray-500 mb-4">高杠杆集成 —— 接入后解锁超能力。</p>
           <div id="tools-premium-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 mb-10"></div>
 
           <!-- Standard section -->
           <div class="mb-2 flex items-baseline justify-between">
-            <h3 class="text-base font-semibold text-white">Standard Tools</h3>
+            <h3 class="text-base font-semibold text-white">内置技能</h3>
             <span id="tools-standard-count" class="text-xs text-gray-500"></span>
           </div>
-          <p class="text-xs text-gray-500 mb-4">Built-in capabilities — already ready when you are.</p>
+          <p class="text-xs text-gray-500 mb-4">内置能力 —— 随时可用。</p>
           <div id="tools-standard-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3"></div>
         </div>
 
@@ -398,8 +398,8 @@
         <div id="tab-memories" class="tab-content hidden p-6 lg:p-12 fade-in max-w-[1080px] mx-auto w-full">
           <div class="mb-7 flex items-end justify-between gap-4">
             <div>
-              <h2 class="text-3xl text-white">What they remember</h2>
-              <p class="text-[.95rem] text-gray-400 mt-1.5">Everything you've shared, held onto.</p>
+              <h2 class="text-3xl text-white">TA 的记忆</h2>
+              <p class="text-[.95rem] text-gray-400 mt-1.5">你分享过的一切，TA 都留着。</p>
             </div>
             <span id="memories-count" class="text-[.8rem] text-gray-500 shrink-0"></span>
           </div>
@@ -413,8 +413,8 @@
         <!-- ═══ Moments Tab (shared photos) ═══ -->
         <div id="tab-moments" class="tab-content hidden p-6 lg:p-12 fade-in max-w-[1080px] mx-auto w-full">
           <div class="mb-7">
-            <h2 class="text-3xl text-white">Moments</h2>
-            <p class="text-[.95rem] text-gray-400 mt-1.5">Photos they've shared with you.</p>
+            <h2 class="text-3xl text-white">动态</h2>
+            <p class="text-[.95rem] text-gray-400 mt-1.5">TA 和你分享过的照片。</p>
           </div>
           <section id="memory-gallery-section">
             <div class="mb-4 flex items-center justify-end">
@@ -430,31 +430,128 @@
         <div id="tab-settings" class="tab-content hidden p-6 lg:p-12 fade-in max-w-[960px] mx-auto w-full">
           <div class="mb-7 flex items-start justify-between gap-4">
             <div>
-              <h2 class="text-3xl text-white">Your companion</h2>
-              <p class="text-[.95rem] text-gray-400 mt-1.5">How they look, talk, and care for you.</p>
+              <h2 class="text-3xl text-white">你的伴侣</h2>
+              <p class="text-[.95rem] text-gray-400 mt-1.5">TA 的样子、说话方式，和对你的关心。</p>
             </div>
             <button id="persona-customize-btn" onclick="reopenSetupWizardForEdit()"
                     class="hidden btn-love rounded-full px-4 py-2 text-sm items-center gap-2 shrink-0 inline-flex">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
-              Customize
+              定制
             </button>
           </div>
 
-          <div id="persona-summary" class="text-sm text-gray-400">Loading…</div>
+          <div id="persona-summary" class="text-sm text-gray-400">加载中…</div>
 
           <!-- The wizard covers the guided choices; these open the underlying
                documents for anyone who wants to write her by hand. -->
           <div id="identity-advanced" class="hidden mt-8 pt-6 border-t border-surface-700/50">
-            <h3 class="text-[.9375rem] font-semibold text-white">Write her yourself</h3>
+            <h3 class="text-[.9375rem] font-semibold text-white">亲手写 TA</h3>
             <p class="text-[.85rem] text-gray-400 mt-1 mb-4">
-              Edit the documents she's built from. Changes apply on the next
+              直接编辑 TA 的底稿。改动在下一次
               <code class="text-brand-300">/clear</code>.
             </p>
             <div class="flex flex-wrap gap-2">
-              <button onclick="openIdentityEditor('soul')" class="btn-ghost text-sm">Soul</button>
-              <button onclick="openIdentityEditor('persona')" class="btn-ghost text-sm">Persona</button>
-              <button onclick="openIdentityEditor('tools')" class="btn-ghost text-sm">Tool notes</button>
-              <button onclick="openIdentityEditor('index')" class="btn-ghost text-sm">Memory index</button>
+              <button onclick="openIdentityEditor('soul')" class="btn-ghost text-sm">灵魂</button>
+              <button onclick="openIdentityEditor('persona')" class="btn-ghost text-sm">人设</button>
+              <button onclick="openIdentityEditor('tools')" class="btn-ghost text-sm">工具备注</button>
+              <button onclick="openIdentityEditor('index')" class="btn-ghost text-sm">记忆索引</button>
+            </div>
+          </div>
+
+          <!-- ═══ 模型设置 ═══ -->
+          <div class="mt-10 pt-8 border-t border-surface-700/50">
+            <div class="flex items-end justify-between gap-4 mb-5">
+              <div>
+                <h3 class="text-[1.05rem] font-semibold text-white">模型设置</h3>
+                <p class="text-[.85rem] text-gray-400 mt-1">对话用的大模型。改完点「保存」，立即生效。</p>
+              </div>
+              <span id="llm-settings-status" class="text-[.8rem] text-gray-500 shrink-0"></span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-[.75rem] text-gray-500 uppercase tracking-wider mb-1.5">供应商</label>
+                <select id="llm-provider" onchange="onLLMProviderChange()"
+                  class="w-full px-3.5 py-2.5 bg-surface-950 border border-surface-700/60 rounded-lg text-sm text-white">
+                </select>
+              </div>
+              <div>
+                <label class="block text-[.75rem] text-gray-500 uppercase tracking-wider mb-1.5">模型名称</label>
+                <input id="llm-model" type="text" placeholder="deepseek-chat" autocomplete="off"
+                  class="w-full px-3.5 py-2.5 bg-surface-950 border border-surface-700/60 rounded-lg text-sm text-white placeholder:text-gray-600">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[.75rem] text-gray-500 uppercase tracking-wider mb-1.5">API 地址</label>
+                <input id="llm-baseurl" type="text" placeholder="https://api.deepseek.com/v1" autocomplete="off"
+                  class="w-full px-3.5 py-2.5 bg-surface-950 border border-surface-700/60 rounded-lg text-sm text-white placeholder:text-gray-600">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[.75rem] text-gray-500 uppercase tracking-wider mb-1.5">API 密钥</label>
+                <div class="flex gap-2">
+                  <input id="llm-apikey" type="password" placeholder="sk-…" autocomplete="off"
+                    class="flex-1 px-3.5 py-2.5 bg-surface-950 border border-surface-700/60 rounded-lg text-sm text-white placeholder:text-gray-600">
+                  <button onclick="toggleLLMKeyVis()" class="btn-ghost text-xs px-3 shrink-0">显示</button>
+                </div>
+                <p id="llm-key-hint" class="text-[.72rem] text-gray-500 mt-1.5"></p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 mt-5">
+              <button onclick="saveLLMSettings()" class="btn-primary !py-2 !px-5 text-sm">保存模型设置</button>
+              <button onclick="testLLMConnection()" class="btn-ghost text-sm">测试对话</button>
+              <a id="llm-console-link" href="#" target="_blank" rel="noopener"
+                 class="text-[.8rem] text-brand-400 hover:text-brand-300">去哪里拿密钥？→</a>
+            </div>
+            <p id="llm-settings-msg" class="text-[.85rem] mt-3 min-h-[1.3em]"></p>
+          </div>
+
+          <!-- ═══ 图像生成设置（含 DALL·E） ═══ -->
+          <div class="mt-10 pt-8 border-t border-surface-700/50">
+            <div class="flex items-end justify-between gap-4 mb-5">
+              <div>
+                <h3 class="text-[1.05rem] font-semibold text-white">图像生成</h3>
+                <p class="text-[.85rem] text-gray-400 mt-1">自拍与配图所用的后端。API 地址和模型名都可以自定义，保存后立即生效并长期保留。</p>
+              </div>
+              <span id="image-settings-status" class="text-[.8rem] text-gray-500 shrink-0"></span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-[.75rem] text-gray-500 uppercase tracking-wider mb-1.5">后端</label>
+                <select id="image-provider" onchange="onImageProviderChange()"
+                  class="w-full px-3.5 py-2.5 bg-surface-950 border border-surface-700/60 rounded-lg text-sm text-white">
+                </select>
+              </div>
+              <div>
+                <label class="block text-[.75rem] text-gray-500 uppercase tracking-wider mb-1.5">模型名称</label>
+                <input id="image-model" type="text" placeholder="dall-e-3 / gpt-image-1" autocomplete="off"
+                  class="w-full px-3.5 py-2.5 bg-surface-950 border border-surface-700/60 rounded-lg text-sm text-white placeholder:text-gray-600">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[.75rem] text-gray-500 uppercase tracking-wider mb-1.5">API 地址</label>
+                <input id="image-baseurl" type="text" placeholder="https://api.openai.com/v1" autocomplete="off"
+                  class="w-full px-3.5 py-2.5 bg-surface-950 border border-surface-700/60 rounded-lg text-sm text-white placeholder:text-gray-600">
+                <p class="text-[.72rem] text-gray-500 mt-1.5">兼容 OpenAI <code class="text-brand-300">/images/generations</code> 协议的中转地址也可以填。</p>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[.75rem] text-gray-500 uppercase tracking-wider mb-1.5">API 密钥</label>
+                <div class="flex gap-2">
+                  <input id="image-apikey" type="password" placeholder="sk-…" autocomplete="off"
+                    class="flex-1 px-3.5 py-2.5 bg-surface-950 border border-surface-700/60 rounded-lg text-sm text-white placeholder:text-gray-600">
+                  <button onclick="toggleImageKeyVis()" class="btn-ghost text-xs px-3 shrink-0">显示</button>
+                </div>
+                <p id="image-key-hint" class="text-[.72rem] text-gray-500 mt-1.5"></p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 mt-5">
+              <button onclick="saveImageSettings()" class="btn-primary !py-2 !px-5 text-sm">保存图像设置</button>
+              <button onclick="testImageGeneration()" class="btn-ghost text-sm">测试生成</button>
+            </div>
+            <p id="image-settings-msg" class="text-[.85rem] mt-3 min-h-[1.3em]"></p>
+            <div id="image-test-preview" class="hidden mt-4">
+              <p class="text-[.75rem] text-gray-500 uppercase tracking-wider mb-2">测试结果</p>
+              <img id="image-test-img" alt="测试生成图" class="max-w-[280px] rounded-xl border border-surface-700/50">
             </div>
           </div>
         </div>
@@ -472,8 +569,8 @@
         <!-- ═══ Integrations Tab ═══ -->
         <div id="tab-integrations" class="tab-content hidden p-8 fade-in max-w-[760px] mx-auto">
           <div class="mb-8">
-            <h2 class="text-xl font-bold text-white tracking-tight">Integrations</h2>
-            <p class="text-sm text-gray-500 mt-1">Connect your companion to other places you live.</p>
+            <h2 class="text-xl font-bold text-white tracking-tight">接入</h2>
+            <p class="text-sm text-gray-500 mt-1">把你的伴侣接到你常用的其他地方。</p>
           </div>
 
           <!-- ── Telegram card ── -->
@@ -484,27 +581,27 @@
               </div>
               <div class="flex-1">
                 <div class="flex items-center gap-2 mb-1">
-                  <h3 class="text-white font-semibold">Telegram bot</h3>
-                  <span id="tg-status-badge" class="text-[.6875rem] px-2 py-0.5 rounded-full bg-gray-700/40 text-gray-400">checking…</span>
+                  <h3 class="text-white font-semibold">Telegram 机器人</h3>
+                  <span id="tg-status-badge" class="text-[.6875rem] px-2 py-0.5 rounded-full bg-gray-700/40 text-gray-400">检查中…</span>
                 </div>
                 <p class="text-sm text-gray-400 leading-relaxed mb-4">
-                  Chat with your companion from Telegram. Get a bot token from
+                  在 Telegram 里和 TA 聊天。到
                   <a href="https://t.me/BotFather" target="_blank" rel="noopener" class="text-brand-300 hover:text-brand-200 underline">@BotFather</a>
-                  (<code class="text-[.78rem] px-1.5 py-0.5 rounded bg-surface-800 text-gray-300">/newbot</code> → name → username) and paste it below.
+                  (<code class="text-[.78rem] px-1.5 py-0.5 rounded bg-surface-800 text-gray-300">/newbot</code> → 名称 → 用户名）拿到 token，粘贴到下面。
                 </p>
 
-                <label class="text-[.6875rem] text-gray-500 uppercase tracking-wide">Bot token</label>
+                <label class="text-[.6875rem] text-gray-500 uppercase tracking-wide">Bot Token</label>
                 <input id="tg-token" type="text" autocomplete="off" spellcheck="false"
-                  placeholder="123456789:AA…"
+                  placeholder="123456789:AA…（BotFather 发给你的）"
                   class="w-full mt-1.5 px-3.5 py-2.5 bg-surface-950 border border-surface-700/50 rounded-lg text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-brand-500/60 transition">
 
                 <div class="mt-4 flex items-center gap-3">
-                  <button onclick="saveTelegramToken()" id="tg-save-btn" class="btn-primary !py-2 !px-5 text-sm">Save</button>
-                  <button onclick="clearTelegramToken()" id="tg-clear-btn" class="btn-ghost !py-2 !px-4 text-sm hidden">Remove</button>
+                  <button onclick="saveTelegramToken()" id="tg-save-btn" class="btn-primary !py-2 !px-5 text-sm">保存</button>
+                  <button onclick="clearTelegramToken()" id="tg-clear-btn" class="btn-ghost !py-2 !px-4 text-sm hidden">移除</button>
                   <span id="tg-status-msg" class="text-sm text-gray-500"></span>
                 </div>
                 <p id="tg-restart-hint" class="text-xs text-gray-600 mt-3 hidden">
-                  ⓘ The new token activates on the next daemon restart.
+                  ⓘ 新 token 将在守护进程下次重启后生效。
                 </p>
               </div>
             </div>
@@ -541,8 +638,8 @@
                     </div>
                   </div>
                   <div class="mt-4 flex items-center gap-3">
-                    <button onclick="saveQQCredentials()" id="qq-save-btn" class="btn-primary !py-2 !px-5 text-sm">保存并生成二维码</button>
-                    <button onclick="clearQQCredentials()" id="qq-clear-btn" class="btn-ghost !py-2 !px-4 text-sm hidden">移除</button>
+                    <button onclick="saveQQ凭据()" id="qq-save-btn" class="btn-primary !py-2 !px-5 text-sm">保存并生成二维码</button>
+                    <button onclick="clearQQ凭据()" id="qq-clear-btn" class="btn-ghost !py-2 !px-4 text-sm hidden">移除</button>
                     <span id="qq-status-msg" class="text-sm text-gray-500"></span>
                   </div>
                 </div>
@@ -592,8 +689,8 @@
         <textarea id="identity-editor" class="input-field !rounded-xl font-mono !text-[.8125rem] !leading-relaxed resize-none w-full h-full min-h-[300px] !p-4" spellcheck="false"></textarea>
       </div>
       <div class="flex items-center gap-3 px-6 py-4 border-t border-surface-700/50">
-        <button onclick="saveIdentity()" id="identity-save-btn" class="btn-primary">Save</button>
-        <button onclick="closeIdentityEditor()" class="btn-ghost">Cancel</button>
+        <button onclick="saveIdentity()" id="identity-save-btn" class="btn-primary">保存</button>
+        <button onclick="closeIdentityEditor()" class="btn-ghost">取消</button>
         <span id="identity-save-status" class="text-[.8125rem] text-gray-500 ml-2"></span>
       </div>
     </div>
@@ -620,8 +717,8 @@ function switchTab(tab) {
   const nav = document.getElementById('nav-' + tab);
   if (nav) nav.classList.add('active');
 
-  const titles = { dashboard:'Today', chat:'Chat', memories:'Memories', moments:'Moments',
-                   settings:'Settings', tools:'Arsenal', persona:'Settings', integrations:'Integrations' };
+  const titles = { dashboard:'今日', chat:'聊天', memories:'记忆', moments:'动态',
+                   settings:'设置', tools:'技能', persona:'设置', integrations:'接入' };
   document.getElementById('page-title').textContent = titles[tab] || tab;
 
   if (tab === 'dashboard') refreshDashboard();
@@ -630,6 +727,7 @@ function switchTab(tab) {
   if (tab === 'settings') loadPersona();
   if (tab === 'tools') loadTools();
   if (tab === 'integrations') loadIntegrations();
+  if (tab === 'settings') { loadLLMSettings(); loadImageSettings(); }
   if (tab === 'chat') {
     document.getElementById('chat-input').focus();
     loadChatHistory();
@@ -684,17 +782,17 @@ async function loadIntegrations() {
 
   try {
     const r = await fetch('/api/user/telegram', { credentials: 'include' });
-    if (!r.ok) throw new Error('failed to load');
+    if (!r.ok) throw new Error('加载失败');
     const { hasToken } = await r.json();
     if (hasToken) {
       badge.className = 'text-[.6875rem] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300';
-      badge.textContent = 'Connected';
+      badge.textContent = '已连接';
       clearBtn.classList.remove('hidden');
-      tokenInput.placeholder = '(saved — paste a new token to replace)';
+      tokenInput.placeholder = '（已保存 —— 粘贴新 token 可替换）';
       restartHint.classList.remove('hidden');
     } else {
       badge.className = 'text-[.6875rem] px-2 py-0.5 rounded-full bg-gray-700/40 text-gray-400';
-      badge.textContent = 'Not connected';
+      badge.textContent = '未连接';
       clearBtn.classList.add('hidden');
       tokenInput.placeholder = '123456789:AA…';
       restartHint.classList.add('hidden');
@@ -712,13 +810,13 @@ async function saveTelegramToken() {
   const token = tokenInput.value.trim();
 
   if (!token) {
-    status.textContent = 'Paste a token first, or click Remove to clear.';
+    status.textContent = '请先粘贴 token，或点「移除」清空。';
     status.className = 'text-sm text-amber-400';
     return;
   }
 
   btn.disabled = true;
-  status.textContent = 'Saving…';
+  status.textContent = '保存中…';
   status.className = 'text-sm text-gray-500';
 
   try {
@@ -733,22 +831,22 @@ async function saveTelegramToken() {
       status.textContent = body.error || ('save failed (HTTP ' + r.status + ')');
       status.className = 'text-sm text-red-400';
     } else {
-      status.textContent = 'Saved.';
+      status.textContent = '已保存。';
       status.className = 'text-sm text-emerald-400';
       tokenInput.value = '';
       await loadIntegrations();
     }
   } catch (e) {
-    status.textContent = 'Network error';
+    status.textContent = '网络错误';
     status.className = 'text-sm text-red-400';
   }
   btn.disabled = false;
 }
 
 async function clearTelegramToken() {
-  if (!confirm('Remove your Telegram bot? You can add it back any time.')) return;
+  if (!confirm('Remove your Telegram 机器人? You can add it back any time.')) return;
   const status = document.getElementById('tg-status-msg');
-  status.textContent = 'Removing…';
+  status.textContent = '移除中…';
   status.className = 'text-sm text-gray-500';
 
   try {
@@ -764,12 +862,12 @@ async function clearTelegramToken() {
       status.className = 'text-sm text-red-400';
       return;
     }
-    status.textContent = 'Removed.';
+    status.textContent = '已移除。';
     status.className = 'text-sm text-emerald-400';
     document.getElementById('tg-token').value = '';
     await loadIntegrations();
   } catch (e) {
-    status.textContent = 'Network error';
+    status.textContent = '网络错误';
     status.className = 'text-sm text-red-400';
   }
 }
@@ -798,9 +896,9 @@ async function loadQQState() {
     const s = await r.json();
     _qqState = s;
 
-    if (clearBtn) clearBtn.classList.toggle('hidden', !s.hasCredentials);
+    if (clearBtn) clearBtn.classList.toggle('hidden', !s.has凭据);
 
-    if (!s.hasCredentials) {
+    if (!s.has凭据) {
       _qqBadge('未配置', 'bg-gray-700/40 text-gray-400');
       if (scanBlock) scanBlock.classList.add('hidden');
       if (targetLine) targetLine.classList.add('hidden');
@@ -884,7 +982,7 @@ async function renderQQQr(refresh) {
   }
 }
 
-async function saveQQCredentials() {
+async function saveQQ凭据() {
   const btn = document.getElementById('qq-save-btn');
   const status = document.getElementById('qq-status-msg');
   const appId = document.getElementById('qq-app-id').value.trim();
@@ -926,7 +1024,7 @@ async function saveQQCredentials() {
   btn.disabled = false;
 }
 
-async function clearQQCredentials() {
+async function clearQQ凭据() {
   if (!confirm('移除 QQ 机器人凭据？机器人会立即下线，之后可以重新扫码接入。')) return;
   const status = document.getElementById('qq-status-msg');
   const appIdInput = document.getElementById('qq-app-id');
@@ -971,7 +1069,7 @@ async function refreshDashboard() {
     const now = new Date();
     setText('today-date', now.toLocaleDateString([], { weekday:'long', month:'long', day:'numeric' }).toUpperCase());
     const h = now.getHours();
-    window._greetPart = h < 5 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
+    window._greetPart = h < 5 ? '深夜' : h < 12 ? '上午' : h < 18 ? '下午' : '晚上';
   } catch (_) {}
   Promise.allSettled([
     refreshTodayCompanion(),
@@ -1023,7 +1121,7 @@ async function refreshTodayCompanion() {
     const name = c.companionName || 'your companion';
     const you = c.userName || '';
     _companionName = name;
-    const part = window._greetPart || 'day';
+    const part = window._greetPart || '今天';
     setText('today-greeting', `Good ${part}${you ? ', ' + you : ''}.`);
     setText('today-companion-name', name);
     setText('today-remember-name', name);
@@ -1035,12 +1133,12 @@ async function refreshTodayCompanion() {
     const promptEl = document.getElementById('today-prompt');
     if (promptEl) {
       const lines = you ? [
-        `Hey ${you} — I was just thinking about you 💕 how's your ${part} going?`,
-        `${you}! glad you stopped by. tell me one thing from your ${part}?`,
-        `hi you 💗 I've been waiting to hear how you're doing this ${part}.`,
+        `嗨 ${you} —— 我刚才还在想你 💕 ${part}过得怎么样？`,
+        `${you}！你来啦。说一件${part}里的事给我听听？`,
+        `嗨 💗 一直想听听你这个${part}过得怎样。`,
       ] : [
-        `I'm right here whenever you want to talk 💕 how's your ${part}?`,
-        `glad you stopped by. what's on your mind this ${part}?`,
+        `想聊的时候我都在 💕 ${part}过得怎么样？`,
+        `你来啦。这个${part}在想什么？`,
       ];
       promptEl.textContent = lines[new Date().getDate() % lines.length];
     }
@@ -1051,11 +1149,11 @@ async function refreshTodayPresence() {
   try {
     const r = await fetch('/api/sanctum/status', { credentials: 'include' });
     if (!r.ok) return;
-    setText('today-presence', (await r.json()).tagline || 'here with you');
+    setText('today-presence', (await r.json()).tagline || '在陪你');
   } catch (_) {}
 }
 
-function _levelWord(n) { return n >= 7 ? 'Deep' : n >= 5 ? 'Close' : n >= 3 ? 'Warming' : 'New'; }
+function _levelWord(n) { return n >= 7 ? '深交' : n >= 5 ? '亲密' : n >= 3 ? '升温' : '初识'; }
 async function refreshTodayStats() {
   try {
     const r = await fetch('/api/sanctum/milestones', { credentials: 'include' });
@@ -1066,13 +1164,13 @@ async function refreshTodayStats() {
     // 7-day narrative: loneliness relief builds over the first week
     // (HBS 24-078). Nudge the daily return during days 1–7.
     if (days >= 1 && days <= 7) {
-      setText('stat-streak-sub', `Day ${days} of your first week — ${_companionName || 'she'}'s still learning you 💕`);
+      setText('stat-streak-sub', `第一周第 ${days} 天 —— ${_companionName || 'TA'}还在慢慢了解你 💕`);
     } else {
-      setText('stat-streak-sub', "Days you've talked");
+      setText('stat-streak-sub', "你来聊天的天数");
     }
     const lvl = b.level || 1;
     setText('stat-level', _levelWord(lvl));
-    setText('stat-level-sub', `Level ${lvl} · grown over time`);
+    setText('stat-level-sub', `等级 ${lvl} · 慢慢升温`);
   } catch (_) {}
 }
 
@@ -1112,10 +1210,10 @@ async function refreshTodayMemories() {
   const grid = document.getElementById('today-memories');
   const items = await _fetchMemories();
   setText('stat-memories', items.length);
-  setText('today-remember-count', items.length ? `· remembers ${items.length} things about you` : '');
+  setText('today-remember-count', items.length ? `· remembers ${items.length} 件关于你的事` : '');
   if (!grid) return;
   if (!items.length) {
-    grid.innerHTML = `<div class="col-span-full rounded-2xl border border-white/[.06] bg-white/[.02] p-6 text-center text-[.9rem] text-gray-400">Nothing remembered yet — keep talking and this fills up.</div>`;
+    grid.innerHTML = `<div class="col-span-full rounded-2xl border border-white/[.06] bg-white/[.02] p-6 text-center text-[.9rem] text-gray-400">还没有记忆 —— 多聊聊就会慢慢攒起来。</div>`;
     return;
   }
   grid.innerHTML = items.slice(0, 6).map(renderMemoryCard).join('');
@@ -1128,7 +1226,7 @@ async function loadMemories() {
   const items = await _fetchMemories();
   setText('memories-count', items.length ? `${items.length} kept` : '');
   if (!items.length) {
-    grid.innerHTML = `<div class="col-span-full rounded-2xl border border-white/[.06] bg-white/[.02] p-8 text-center text-[.95rem] text-gray-400">Nothing remembered yet. The more you share, the more they hold onto.</div>`;
+    grid.innerHTML = `<div class="col-span-full rounded-2xl border border-white/[.06] bg-white/[.02] p-8 text-center text-[.95rem] text-gray-400">还没有记忆。你说得越多，TA 留下的越多。</div>`;
     return;
   }
   grid.innerHTML = items.map(renderMemoryCard).join('');
@@ -1151,7 +1249,7 @@ function quickTalk(e) {
 // Default fallback hero (when the album is empty) — keep the scenic
 // image baked into the markup and swap to a real selfie/candid only
 // when one exists.  Copy is intentionally poetic, not "no photos yet".
-const SANCTUM_DEFAULT_HERO_TAG     = 'A quiet evening together';
+const SANCTUM_DEFAULT_HERO_TAG     = '一个安静的共处夜晚';
 const SANCTUM_DEFAULT_HERO_CAPTION = 'your space, your story — starting now.';
 const SANCTUM_DEFAULT_HERO_SRC     = '/static/default-hero.jpg';
 
@@ -1237,10 +1335,10 @@ async function saveIdentity() {
   const btn = document.getElementById('identity-save-btn');
   const content = editor.value.trim();
 
-  if (!content && !['tools', 'index'].includes(_identityType)) { statusEl.textContent = 'Content cannot be empty.'; statusEl.className = 'text-[.8125rem] text-accent-red ml-2'; return; }
+  if (!content && !['tools', 'index'].includes(_identityType)) { statusEl.textContent = '内容不能为空。'; statusEl.className = 'text-[.8125rem] text-accent-red ml-2'; return; }
 
   btn.disabled = true;
-  statusEl.textContent = 'Saving...';
+  statusEl.textContent = '保存中…';
   statusEl.className = 'text-[.8125rem] text-gray-500 ml-2';
 
   try {
@@ -1252,15 +1350,15 @@ async function saveIdentity() {
     });
     const result = await res.json();
     if (result.ok) {
-      statusEl.textContent = 'Saved! Use /clear in chat to apply.';
+      statusEl.textContent = '已保存！在聊天里发 /clear 生效。';
       statusEl.className = 'text-[.8125rem] text-accent-green ml-2';
       setTimeout(() => { closeIdentityEditor(); refreshDashboard(); }, 1200);
     } else {
-      statusEl.textContent = 'Error: ' + (result.error || 'Unknown');
+      statusEl.textContent = '出错了：' + (result.error || 'Unknown');
       statusEl.className = 'text-[.8125rem] text-accent-red ml-2';
     }
   } catch (e) {
-    statusEl.textContent = 'Error: ' + e.message;
+    statusEl.textContent = '出错了：' + e.message;
     statusEl.className = 'text-[.8125rem] text-accent-red ml-2';
   } finally { btn.disabled = false; }
 }
@@ -1280,7 +1378,7 @@ document.getElementById('identity-modal').addEventListener('click', (e) => {
 
 function _esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
-// ── Access token ─────────────────────────────────────────────────────────────
+// ── 访问令牌 ─────────────────────────────────────────────────────────────
 // When the server has web.accessToken set (always, when it's reachable from
 // other machines), every /api call and the chat socket need it. The token is
 // exchanged once for an HttpOnly cookie via /api/access/unlock; after that the
@@ -1306,17 +1404,17 @@ function promptForAccessToken() {
     el.innerHTML = `
       <div class="w-full max-w-md rounded-2xl bg-surface-900 border border-surface-700/60 p-6 space-y-4">
         <div>
-          <h2 class="text-xl font-semibold text-white">Access token</h2>
+          <h2 class="text-xl font-semibold text-white">访问令牌</h2>
           <p class="text-sm text-gray-400 mt-1">
-            This dashboard is protected. Paste the access token from your
-            <code>HERANDHIM_WEB_ACCESS_TOKEN</code> / <code>web.accessToken</code> setting —
-            in Docker it's printed in the container log on startup.
+            此面板受保护。请粘贴来自
+            <code>HERANDHIM_WEB_ACCESS_TOKEN</code> / <code>web.accessToken</code> 配置的访问令牌 ——
+            Docker 环境中它会打印在容器启动日志里。
           </p>
         </div>
-        <input id="access-token-value" type="password" placeholder="access token" autocomplete="current-password"
+        <input id="access-token-value" type="password" placeholder="访问令牌" autocomplete="current-password"
           class="w-full px-3.5 py-2.5 bg-surface-950 border border-surface-700/60 rounded-lg text-sm text-white placeholder:text-gray-600">
         <p id="access-token-status" class="text-sm min-h-[1.2em] text-gray-500"></p>
-        <button id="access-token-save" class="btn-primary w-full !py-2.5">Unlock</button>
+        <button id="access-token-save" class="btn-primary w-full !py-2.5">解锁</button>
       </div>`;
     document.body.appendChild(el);
     const val = el.querySelector('#access-token-value');
@@ -1326,8 +1424,8 @@ function promptForAccessToken() {
 
     save.onclick = async () => {
       const token = val.value.trim();
-      if (!token) { status.textContent = 'Paste the token first.'; return; }
-      save.disabled = true; status.textContent = 'Checking…';
+      if (!token) { status.textContent = '请先粘贴令牌。'; return; }
+      save.disabled = true; status.textContent = '检查中…';
       try {
         const r = await fetch('/api/access/unlock', {
           method: 'POST', credentials: 'include',
@@ -1342,7 +1440,7 @@ function promptForAccessToken() {
         _accessPrompt = null;
         resolve();
       } catch (e) {
-        status.textContent = 'Network error.'; save.disabled = false;
+        status.textContent = '网络错误。'; save.disabled = false;
       }
     };
     val.addEventListener('keydown', e => { if (e.key === 'Enter') save.click(); });
@@ -1376,7 +1474,7 @@ function connectWebSocket() {
       appendStreamToken(data.content);
       return;
     }
-    // Server says "got your image, waiting for you to tell me what to do".
+    // Server says "收到你的图了, 等你告诉我要做什么".
     // Don't lock the input — let the user type the follow-up immediately.
     if (data.type === 'pending') {
       removeThinking();
@@ -1397,7 +1495,7 @@ function connectWebSocket() {
     if (data.type === 'response') {
       addMessage('bot', data.content || streamedText);
     } else if (data.type === 'error') {
-      addMessage('bot', 'Error: ' + data.content);
+      addMessage('bot', '出错了：' + data.content);
     }
   };
 }
@@ -1556,7 +1654,7 @@ function toggleMic() {
     _micActive = true;
     const btn = document.getElementById('mic-btn');
     btn.classList.add('!bg-red-600', '!text-white');
-    btn.title = 'Recording… click to stop';
+    btn.title = '录音中…点击停止';
     _audioChunks = [];
     _mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' });
     _mediaRecorder.ondataavailable = e => { if (e.data.size > 0) _audioChunks.push(e.data); };
@@ -1568,7 +1666,7 @@ function toggleMic() {
     _mediaRecorder.start();
   }).catch(err => {
     console.error('Mic access denied:', err);
-    alert('Microphone access denied. Please allow microphone access and try again.');
+    alert('麦克风被拒绝。请允许使用麦克风后重试。');
   });
 }
 
@@ -1576,7 +1674,7 @@ function stopMic() {
   _micActive = false;
   const btn = document.getElementById('mic-btn');
   btn.classList.remove('!bg-red-600', '!text-white');
-  btn.title = 'Voice input';
+  btn.title = '语音输入';
   if (_mediaRecorder && _mediaRecorder.state !== 'inactive') {
     _mediaRecorder.stop();
   }
@@ -1585,7 +1683,7 @@ function stopMic() {
 async function transcribeAudio(blob) {
   const btn = document.getElementById('mic-btn');
   btn.classList.add('animate-pulse');
-  btn.title = 'Transcribing…';
+  btn.title = '转写中…';
   try {
     const resp = await fetch('/api/transcribe', {
       method: 'POST',
@@ -1598,14 +1696,14 @@ async function transcribeAudio(blob) {
       input.value = (input.value ? input.value + ' ' : '') + data.transcript;
       input.focus();
     } else {
-      alert(data.error || 'Transcription returned empty result.');
+      alert(data.error || '转写结果为空。');
     }
   } catch (e) {
     console.error('Transcribe error:', e);
-    alert('Transcription failed: ' + e.message);
+    alert('转写失败：' + e.message);
   } finally {
     btn.classList.remove('animate-pulse');
-    btn.title = 'Voice input';
+    btn.title = '语音输入';
   }
 }
 
@@ -1660,7 +1758,7 @@ document.getElementById('chat-form').addEventListener('submit', (e) => {
 
   const clientTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (_pendingImage) {
-    ws.send(JSON.stringify({ message: msg || 'What is in this image?', image: _pendingImage, clientTimezone }));
+    ws.send(JSON.stringify({ message: msg || '这张图里是什么？', image: _pendingImage, clientTimezone }));
     clearImageAttachment();
   } else {
     ws.send(JSON.stringify({ message: msg, clientTimezone }));
@@ -1699,48 +1797,48 @@ function identityChanged(orig, next) {
 
 const WIZARD_STEPS = [
   {
-    title: 'About you',
-    subtitle: 'Just the basics so they can talk to you naturally.',
+    title: '关于你',
+    subtitle: '基本信息，好让 TA 自然地和你说话。',
     fields: [
-      { key: 'userName',     kind: 'text',   label: 'Your name or nickname', placeholder: 'Eric / Alice / 阿明…' },
-      { key: 'userGender',   kind: 'choice', label: 'Your gender' },
-      { key: 'userAge',      kind: 'choice', label: 'Your age range' },
-      { key: 'userCountry',  kind: 'choice', label: 'Where you live' },
-      { key: 'userLanguage', kind: 'choice', label: 'Preferred chat language' },
+      { key: 'userName',     kind: 'text',   label: '你的名字或昵称', placeholder: 'Eric / Alice / 阿明…' },
+      { key: 'userGender',   kind: 'choice', label: '你的性别' },
+      { key: 'userAge',      kind: 'choice', label: '你的年龄段' },
+      { key: 'userCountry',  kind: 'choice', label: '你住在哪里' },
+      { key: 'userLanguage', kind: 'choice', label: '偏好聊天语言' },
     ],
   },
   {
-    title: 'Your AI partner',
-    subtitle: 'Pick the shape of the companion.',
+    title: '你的 AI 伴侣',
+    subtitle: '选择伴侣的形象。',
     fields: [
-      { key: 'companionGender',     kind: 'choice', label: 'What are they?' },
-      { key: 'companionName',       kind: 'text',   label: "What's their name?", placeholder: '小爪 / Aria / Kai…' },
-      { key: 'companionAge',        kind: 'choice', label: 'How old do they feel?' },
-      { key: 'companionOccupation', kind: 'choice', label: 'What do they do?' },
-      { key: 'companionCountry',    kind: 'choice', label: 'Where do they live?' },
-      { key: 'companionRegion',     kind: 'region', label: 'City / region (optional)',
-        placeholder: 'Leave blank to pick one randomly' },
+      { key: 'companionGender',     kind: 'choice', label: 'TA 是谁？' },
+      { key: 'companionName',       kind: 'text',   label: 'TA 叫什么名字？', placeholder: '小爪 / Aria / Kai…' },
+      { key: 'companionAge',        kind: 'choice', label: 'TA 看起来多大？' },
+      { key: 'companionOccupation', kind: 'choice', label: 'TA 是做什么的？' },
+      { key: 'companionCountry',    kind: 'choice', label: 'TA 住在哪里？' },
+      { key: 'companionRegion',     kind: 'region', label: '城市 / 地区（可选）',
+        placeholder: '留空则随机选一个' },
     ],
   },
   {
-    title: 'Personality',
-    subtitle: 'Six dials that define how they show up.',
+    title: '性格',
+    subtitle: '六个旋钮，决定 TA 的样子。',
     fields: [
-      { key: 'archetype',   kind: 'choice', label: '❶ Core archetype' },
-      { key: 'dynamic',     kind: 'choice', label: '❷ Relationship dynamic' },
-      { key: 'tone',        kind: 'choice', label: '❸ How they talk to you' },
-      { key: 'proactivity', kind: 'choice', label: '❹ How often they reach out' },
-      { key: 'stress',      kind: 'choice', label: '❺ When you\'re stressed, they…' },
-      { key: 'deepTalk',    kind: 'choice', label: '❻ Late-night conversation' },
+      { key: 'archetype',   kind: 'choice', label: '❶ 核心人设' },
+      { key: 'dynamic',     kind: 'choice', label: '❷ 相处模式' },
+      { key: 'tone',        kind: 'choice', label: '❸ 说话风格' },
+      { key: 'proactivity', kind: 'choice', label: '❹ 主动程度' },
+      { key: 'stress',      kind: 'choice', label: '❺ 你压力大时，TA 会…' },
+      { key: 'deepTalk',    kind: 'choice', label: '❻ 深夜聊天' },
     ],
   },
   {
-    title: 'Key traits & backstory',
-    subtitle: 'Optional fine-tuning that gives them texture.',
+    title: '性格特质与背景',
+    subtitle: '可选的细节打磨，让 TA 更有质感。',
     fields: [
-      { key: 'traits',    kind: 'multi',    label: 'Which key traits do you value most?' },
-      { key: 'backstory', kind: 'textarea', label: 'Backstory (optional)',
-        placeholder: "Kira is a 20-something graphic designer who loves old films…" },
+      { key: 'traits',    kind: 'multi',    label: '你最看重哪些性格特质？' },
+      { key: 'backstory', kind: 'textarea', label: '背景故事（可选）',
+        placeholder: 'Kira 是个二十多岁的平面设计师，喜欢老电影…' },
     ],
   },
 ];
@@ -1748,7 +1846,7 @@ const WIZARD_STEPS = [
 async function loadPersona() {
   const box = document.getElementById('persona-summary');
   const customizeBtn = document.getElementById('persona-customize-btn');
-  box.textContent = 'Loading…';
+  box.textContent = '加载中…';
   try {
     const r = await fetch('/api/setup/companion', { credentials: 'include' });
     const data = await r.json();
@@ -1763,8 +1861,8 @@ async function loadPersona() {
     if (!data.choices) {
       box.innerHTML = `
         <div class="rounded-xl border border-surface-700/50 bg-surface-900/40 p-6 text-center">
-          <p class="text-gray-400 mb-4">You haven't set up your AI partner yet.</p>
-          <button onclick="openSetupWizard()" class="btn-primary !py-2 !px-5 text-sm">Get started →</button>
+          <p class="text-gray-400 mb-4">你还没有设置 AI 伴侣。</p>
+          <button onclick="openSetupWizard()" class="btn-primary !py-2 !px-5 text-sm">开始设置 →</button>
         </div>`;
       return;
     }
@@ -1811,25 +1909,25 @@ async function loadPersona() {
       ? `<div class="flex flex-wrap gap-2 mt-2">${c.traits.map(t => `
           <span class="px-3 py-1.5 rounded-full text-[.8125rem] border border-pink-400/25 bg-gradient-to-br from-pink-500/8 to-purple-500/8 text-pink-100">${escapeHTML(traitLabel(t))}</span>
         `).join('')}</div>`
-      : `<span class="text-gray-500 italic text-[.85rem]">— none selected</span>`;
+      : `<span class="text-gray-500 italic text-[.85rem]">—— 未选择 ——</span>`;
 
     const backstoryBlock = (c.backstory && c.backstory.length)
       ? `<p class="text-[.95rem] text-gray-100 whitespace-pre-line leading-relaxed">${escapeHTML(c.backstory)}</p>`
-      : `<span class="text-gray-500 italic text-[.85rem]">— no backstory set</span>`;
+      : `<span class="text-gray-500 italic text-[.85rem]">—— 尚未设置背景故事 ——</span>`;
 
     box.innerHTML = `
       <div class="rounded-2xl border border-pink-400/15 bg-gradient-to-br from-surface-900/80 to-purple-900/10 p-7 lg:p-9 shadow-xl backdrop-blur-sm">
         <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-5">
           ${[
             ['You',              youParts,                                       '🪞'],
-            ['Your partner',     partnerParts,                                   '💗'],
-            ['They live in',     partnerHome,                                    '🏙️'],
-            ['Core archetype',   labelOf('archetype', c.archetype),              '✨'],
-            ['Relationship',     labelOf('dynamic', c.dynamic),                  '🤝'],
+            ['你的伴侣',     partnerParts,                                   '💗'],
+            ['TA 住在',     partnerHome,                                    '🏙️'],
+            ['核心人设',   labelOf('archetype', c.archetype),              '✨'],
+            ['相处关系',     labelOf('dynamic', c.dynamic),                  '🤝'],
             ['Tone',             labelOf('tone', c.tone),                        '🎙️'],
             ['Proactivity',      labelOf('proactivity', c.proactivity),          '📡'],
-            ['Under stress',     labelOf('stress', c.stress),                    '🌧️'],
-            ['Deep-talk topics', labelOf('deepTalk', c.deepTalk),                '🌙'],
+            ['压力之下',     labelOf('stress', c.stress),                    '🌧️'],
+            ['深聊话题', labelOf('deepTalk', c.deepTalk),                '🌙'],
           ].map(([k, v, emoji]) => `
             <div>
               <dt class="text-[.7rem] text-pink-300/70 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
@@ -1841,26 +1939,26 @@ async function loadPersona() {
         </dl>
         <div class="mt-7 pt-6 border-t border-pink-400/10">
           <dt class="text-[.7rem] text-pink-300/70 uppercase tracking-widest mb-2 flex items-center gap-1.5">
-            <span aria-hidden="true">💫</span>Key traits
+            <span aria-hidden="true">💫</span>性格特质
           </dt>
           <dd>${traitChips}</dd>
         </div>
         <div class="mt-6">
           <dt class="text-[.7rem] text-pink-300/70 uppercase tracking-widest mb-2 flex items-center gap-1.5">
-            <span aria-hidden="true">📖</span>Backstory
+            <span aria-hidden="true">📖</span>背景故事
           </dt>
           <dd>${backstoryBlock}</dd>
         </div>
       </div>`;
 
-    // Once persona has rendered, also load the Memory Gallery below.
+    // Once persona has rendered, also load the 记忆画廊 below.
     loadMemoryGallery();
   } catch (e) {
-    box.textContent = 'Failed to load. Try refreshing the page.';
+    box.textContent = '加载失败，请刷新页面重试。';
   }
 }
 
-// ── Memory Gallery ─────────────────────────────────────────────────────────
+// ── 记忆画廊 ─────────────────────────────────────────────────────────
 
 async function loadMemoryGallery() {
   const section = document.getElementById('memory-gallery-section');
@@ -1869,7 +1967,7 @@ async function loadMemoryGallery() {
   if (!section || !grid) return;
   try {
     const r = await fetch('/api/sanctum/photos?limit=24', { credentials: 'include' });
-    if (!r.ok) throw new Error('photos fetch failed');
+    if (!r.ok) throw new Error('照片获取失败');
     const d = await r.json();
     const items = d.items || [];
     if (items.length === 0) {
@@ -1877,8 +1975,8 @@ async function loadMemoryGallery() {
       grid.innerHTML = `
         <div class="col-span-full rounded-2xl border border-pink-400/15 bg-gradient-to-br from-surface-900/60 to-purple-900/10 p-10 text-center">
           <div class="text-3xl mb-2">📷</div>
-          <p class="text-[.95rem] text-gray-300">No photos shared yet.</p>
-          <p class="text-[.8rem] text-gray-500 mt-1">Ask them to send a selfie or candid on Telegram — it'll show up here.</p>
+          <p class="text-[.95rem] text-gray-300">还没有分享过照片。</p>
+          <p class="text-[.8rem] text-gray-500 mt-1">让 TA 在 Telegram 发张自拍或抓拍 —— 照片会出现在这里。</p>
         </div>`;
       if (countEl) countEl.textContent = '';
       return;
@@ -1979,7 +2077,7 @@ function renderWizardStep() {
 
   document.getElementById('wiz-back').classList.toggle('invisible', _wizardStep === 0);
   document.getElementById('wiz-next').textContent =
-    _wizardStep === WIZARD_STEPS.length - 1 ? 'Finish' : 'Next →';
+    _wizardStep === WIZARD_STEPS.length - 1 ? '完成' : '下一步 →';
 
   // Quick start: once "you" + "who they are" are answered (end of step 2),
   // first-time users can skip personality fine-tuning and start chatting now.
@@ -1991,7 +2089,7 @@ function renderWizardStep() {
     qs = document.createElement('button');
     qs.id = qsId;
     qs.className = 'text-sm text-brand-400 hover:text-brand-300 underline underline-offset-4 mt-3 block mx-auto';
-    qs.textContent = '⚡ Quick start — skip the rest and chat now (fine-tune later)';
+    qs.textContent = '⚡ 快速开始 —— 先跳过其余步骤直接聊天（以后再细调）';
     qs.onclick = wizardQuickFinish;
     document.getElementById('wiz-fields').after(qs);
   } else if (!showQS && qs) {
@@ -2017,11 +2115,11 @@ function renderField(field) {
         class="w-full px-3.5 py-2.5 bg-surface-950 border border-surface-700/60 rounded-lg text-sm text-white focus:outline-none focus:border-brand-500/60 transition">
         <option value="">— ${field.placeholder || 'Leave blank for random'} —</option>
         ${cities.map(c => `<option value="${escapeHTML(c)}" ${val === c ? 'selected' : ''}>${escapeHTML(c)}</option>`).join('')}
-        <option value="__CUSTOM__" ${isCustom ? 'selected' : ''}>Other / Custom…</option>
+        <option value="__CUSTOM__" ${isCustom ? 'selected' : ''}>其他 / 自定义…</option>
       </select>`;
     const customInput = `
       <input id="wiz-${field.key}" type="text" value="${escapeHTML(isCustom ? val : '')}"
-        placeholder="Type a city or neighbourhood"
+        placeholder="输入城市或街区"
         oninput="_wizardChoices['${field.key}'] = this.value"
         class="mt-2 w-full px-3.5 py-2.5 bg-surface-950 border border-surface-700/60 rounded-lg text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-brand-500/60 transition ${isCustom ? '' : 'hidden'}" />`;
     return `
@@ -2030,7 +2128,7 @@ function renderField(field) {
         ${select}
         ${customInput}
         ${cities.length === 0
-          ? '<p class="text-[.7rem] text-gray-500 mt-1.5">Pick a country above to see suggested cities.</p>'
+          ? '<p class="text-[.7rem] text-gray-500 mt-1.5">先在上方选择国家，查看推荐城市。</p>'
           : ''}
       </div>`;
   }
@@ -2098,7 +2196,7 @@ function renderField(field) {
           <button type="button"
             onclick="_traitGroupsExpanded = !_traitGroupsExpanded; renderWizardStep()"
             class="text-xs text-brand-400 hover:text-brand-300">
-            ${_traitGroupsExpanded ? '← Show fewer' : 'Show more traits →'}
+            ${_traitGroupsExpanded ? '← Show fewer' : '显示更多特质 →'}
           </button>` : ''}
       </div>`;
   }
@@ -2115,7 +2213,7 @@ function renderField(field) {
         <label class="block text-[.78rem] text-gray-300 font-medium mb-2.5">${field.label}</label>
         <select onchange="_wizardChoices['${field.key}']=this.value; renderWizardStep()"
           class="w-full px-3.5 py-2.5 bg-surface-950 border border-surface-700/60 rounded-lg text-sm text-white focus:outline-none focus:border-brand-500/60 transition">
-          <option value="" ${!selected ? 'selected' : ''}>— Select —</option>
+          <option value="" ${!selected ? 'selected' : ''}>—— 请选择 ——</option>
           ${opts.map(o => `<option value="${escapeHTML(o.key)}" ${selected === o.key ? 'selected' : ''}>${escapeHTML(o.label)}${o.description ? '  ·  ' + escapeHTML(o.description) : ''}</option>`).join('')}
         </select>
       </div>`;
@@ -2195,7 +2293,7 @@ async function wizardNext() {
     if (f.kind === 'text' && REQUIRED_TEXT_FIELDS.has(f.key)) {
       const val = (_wizardChoices[f.key] || '').trim();
       if (!val) {
-        flashStatus(`Please fill in "${f.label}".`, 'error');
+        flashStatus(`请填写「${f.label}」。`, 'error');
         return;
       }
     }
@@ -2203,7 +2301,7 @@ async function wizardNext() {
       const range = _setupOptions.traits_range || { min: 3, max: 7 };
       const picked = Array.isArray(_wizardChoices[f.key]) ? _wizardChoices[f.key].length : 0;
       if (picked < range.min) {
-        flashStatus(`Pick at least ${range.min} traits (selected ${picked}).`, 'error');
+        flashStatus(`至少选 ${range.min} 个特质（已选 ${picked} 个）。`, 'error');
         return;
       }
     }
@@ -2220,12 +2318,10 @@ async function wizardNext() {
   const submitChoices = { ..._wizardChoices, userTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone };
   if (identityChanged(_origChoices, _wizardChoices)) {
     const ok = confirm(
-      "You're changing who they are — their name, age, where they live, their " +
-      "personality or the language they speak.\n\n" +
-      "That makes them a different person: they'll FORGET all your past " +
-      "conversations and memories, and your relationship history (milestones, " +
-      "how long you've known each other) resets to zero.\n\n" +
-      "Your saved photos are kept.\n\nContinue?"
+      "你正在改变 TA 是谁 —— 名字、年龄、住处、性格，或者说话的语言。\n\n" +
+      "这等于换了一个人：TA 会忘记你们过去的全部对话与记忆，" +
+      "关系进度（里程碑、认识多久）也会归零。\n\n" +
+      "已保存的照片会保留。\n\n确定继续吗？"
     );
     if (!ok) return;
   }
@@ -2244,7 +2340,7 @@ const QUICKSTART_DEFAULTS = {
 async function wizardQuickFinish() {
   // The one thing we won't guess: what they are. Everything else defaults.
   if (!_wizardChoices.companionGender) {
-    flashStatus('Pick what they are first — then quick start.', 'error');
+    flashStatus('先选 TA 是谁，再快速开始.', 'error');
     return;
   }
   // Fill anything not yet chosen with defaults and submit right away.
@@ -2260,7 +2356,7 @@ async function wizardQuickFinish() {
 async function _wizardSubmit(submitChoices, quick) {
   const btn = document.getElementById('wiz-next');
   btn.disabled = true;
-  btn.textContent = 'Saving…';
+  btn.textContent = '保存中…';
   flashStatus('');
 
   try {
@@ -2272,12 +2368,12 @@ async function _wizardSubmit(submitChoices, quick) {
     });
     const data = await r.json();
     if (!r.ok) {
-      flashStatus(data.error || 'Save failed.', 'error');
+      flashStatus(data.error || '保存失败。', 'error');
       btn.disabled = false;
-      btn.textContent = 'Finish';
+      btn.textContent = '完成';
       return;
     }
-    flashStatus('Done. Your companion is ready.', 'ok');
+    flashStatus('Done. 你的伴侣 is ready.', 'ok');
     setTimeout(() => {
       closeSetupWizard();
       // Refresh the dashboard view so stats reflect the new identity
@@ -2293,9 +2389,9 @@ async function _wizardSubmit(submitChoices, quick) {
       }
     }, 900);
   } catch (e) {
-    flashStatus('Network error.', 'error');
+    flashStatus('网络错误。', 'error');
     btn.disabled = false;
-    btn.textContent = 'Finish';
+    btn.textContent = '完成';
   }
 }
 
@@ -2310,7 +2406,7 @@ function flashStatus(msg, kind = '') {
 
 // ── Post-wizard: Connect Telegram panel ────────────────────────────────
 // After the user finishes the persona wizard, they still need a
-// Telegram bot token before anything actually works.  Open a modal
+// Telegram 机器人 token before anything actually works.  Open a modal
 // that explains how to get one from @BotFather and includes the
 // paste-token form inline — no hunting through tabs.
 
@@ -2336,12 +2432,12 @@ async function submitConnectTelegram() {
   const status = document.getElementById('connect-tg-status');
   const token = (input.value || '').trim();
   if (!token) {
-    status.textContent = 'Paste your bot token first.';
+    status.textContent = '请先粘贴机器人 token。';
     status.className = 'text-xs text-amber-400 min-h-[1.2em]';
     return;
   }
   btn.disabled = true;
-  btn.textContent = 'Connecting…';
+  btn.textContent = '接入中…';
   status.textContent = '';
   try {
     const r = await fetch('/api/user/telegram', {
@@ -2352,23 +2448,23 @@ async function submitConnectTelegram() {
     });
     const data = await r.json();
     if (!r.ok) {
-      status.textContent = data.error || ('Save failed (HTTP ' + r.status + ')');
+      status.textContent = data.error || ('保存失败（HTTP ' + r.status + '）');
       status.className = 'text-xs text-red-400 min-h-[1.2em]';
       btn.disabled = false;
-      btn.textContent = 'Connect bot';
+      btn.textContent = '接入机器人';
       return;
     }
-    status.textContent = '✓ Connected — send your bot a message to say hi.';
+    status.textContent = '✓ 已接入 —— 给你的机器人发条消息打个招呼吧。';
     status.className = 'text-xs text-emerald-400 min-h-[1.2em]';
     setTimeout(() => {
       closeConnectTelegramPanel();
       if (typeof loadIntegrations === 'function') loadIntegrations();
     }, 1500);
   } catch (e) {
-    status.textContent = 'Network error.';
+    status.textContent = '网络错误。';
     status.className = 'text-xs text-red-400 min-h-[1.2em]';
     btn.disabled = false;
-    btn.textContent = 'Connect bot';
+    btn.textContent = '接入机器人';
   }
 }
 
@@ -2425,14 +2521,14 @@ let _toolsFilter = 'all';
 
 async function loadTools(force = false) {
   if (_toolsCache && !force) return renderTools();
-  document.getElementById('tools-count').textContent = 'Loading…';
+  document.getElementById('tools-count').textContent = '加载中…';
   try {
     const r = await fetch('/api/tools', { credentials: 'include' });
     const data = await r.json();
     _toolsCache = data.tools || [];
     renderTools();
   } catch (e) {
-    document.getElementById('tools-count').textContent = 'Failed to load tools.';
+    document.getElementById('tools-count').textContent = '技能列表加载失败。';
   }
 }
 
@@ -2472,23 +2568,23 @@ function renderTools() {
 }
 
 function _emptyStateHTML() {
-  return '<div class="col-span-full text-sm text-gray-500 italic text-center py-12">No tools match this filter.</div>';
+  return '<div class="col-span-full text-sm text-gray-500 italic text-center py-12">没有符合筛选条件的技能。</div>';
 }
 
 function toolCardHTML(t) {
   const statusBadge = {
-    activated:     '<span class="text-[.6875rem] text-emerald-400 font-medium flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>ACTIVATED</span>',
-    not_connected: '<span class="text-[.6875rem] text-gray-500 font-medium">Not connected</span>',
-    coming_soon:   '<span class="text-[.6875rem] text-amber-400/80 font-medium">Coming soon</span>',
+    activated:     '<span class="text-[.6875rem] text-emerald-400 font-medium flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>已启用</span>',
+    not_connected: '<span class="text-[.6875rem] text-gray-500 font-medium">未接入</span>',
+    coming_soon:   '<span class="text-[.6875rem] text-amber-400/80 font-medium">敬请期待</span>',
   }[t.status] || '';
 
   const actionBtn = (() => {
     if (t.status === 'coming_soon') return '';
     if (t.authType === 'none' || t.authType === 'shared') return '';
     if (t.status === 'activated') {
-      return `<button onclick="disconnectTool('${t.name}')" class="btn-ghost !py-1.5 !px-3 text-xs">Disconnect</button>`;
+      return `<button onclick="disconnectTool('${t.name}')" class="btn-ghost !py-1.5 !px-3 text-xs">断开</button>`;
     }
-    return `<button onclick="connectTool('${t.name}')" class="btn-primary !py-1.5 !px-3 text-xs">Connect</button>`;
+    return `<button onclick="connectTool('${t.name}')" class="btn-primary !py-1.5 !px-3 text-xs">连接</button>`;
   })();
 
   const desc = escapeHtml(t.description);
@@ -2541,24 +2637,24 @@ function openConnectModal(tool) {
   stepsEl.innerHTML = portal ? `
     <li class="flex gap-2.5">
       <span class="text-pink-300 font-mono text-[.7rem] pt-0.5">1.</span>
-      <span>Go to <span class="text-brand-300">${portal}</span> and sign in.</span>
+      <span>Go to <span class="text-brand-300">${portal}</span> 并登录。</span>
     </li>
     <li class="flex gap-2.5">
       <span class="text-pink-300 font-mono text-[.7rem] pt-0.5">2.</span>
-      <span>Create a new API key for <span class="text-brand-300">${escapeHtml(tool.displayName)}</span>.</span>
+      <span>为 <span class="text-brand-300">${escapeHtml(tool.displayName)}</span>.</span>
     </li>
     <li class="flex gap-2.5">
       <span class="text-pink-300 font-mono text-[.7rem] pt-0.5">3.</span>
-      <span>Paste the key below.</span>
+      <span>创建一个新的 API Key，并粘贴到下方。</span>
     </li>
   ` : `
     <li class="flex gap-2.5">
       <span class="text-pink-300 font-mono text-[.7rem] pt-0.5">1.</span>
-      <span>Get an API key from <span class="text-brand-300">${escapeHtml(tool.displayName)}</span>.</span>
+      <span>从 <span class="text-brand-300">${escapeHtml(tool.displayName)}</span>.</span>
     </li>
     <li class="flex gap-2.5">
       <span class="text-pink-300 font-mono text-[.7rem] pt-0.5">2.</span>
-      <span>Paste it below.</span>
+      <span>获取 API Key，粘贴到下方。</span>
     </li>
   `;
 
@@ -2566,7 +2662,7 @@ function openConnectModal(tool) {
   const portalBtn = document.getElementById('ct-portal');
   if (tool.keyUrl) {
     portalBtn.href = tool.keyUrl;
-    portalBtn.querySelector('span').textContent = `Open ${tool.displayName} Settings`;
+    portalBtn.querySelector('span').textContent = `打开 ${tool.displayName} 设置`;
     portalBtn.classList.remove('hidden');
   } else {
     portalBtn.classList.add('hidden');
@@ -2575,10 +2671,10 @@ function openConnectModal(tool) {
   const input = document.getElementById('ct-input');
   input.value = '';
   input.type = 'password';
-  document.getElementById('ct-toggle').textContent = '👁 Show value';
+  document.getElementById('ct-toggle').textContent = '👁 显示';
   document.getElementById('ct-status').textContent = '';
   document.getElementById('ct-submit').disabled = false;
-  document.getElementById('ct-submit').textContent = 'Save & Connect';
+  document.getElementById('ct-submit').textContent = '保存并连接';
 
   document.getElementById('connect-tool-modal').classList.remove('hidden');
   setTimeout(() => input.focus(), 50);
@@ -2594,10 +2690,10 @@ function toggleConnectValue() {
   const btn = document.getElementById('ct-toggle');
   if (input.type === 'password') {
     input.type = 'text';
-    btn.textContent = '◎ Hide value';
+    btn.textContent = '◎ 隐藏';
   } else {
     input.type = 'password';
-    btn.textContent = '👁 Show value';
+    btn.textContent = '👁 显示';
   }
 }
 
@@ -2609,12 +2705,12 @@ async function submitConnectModal() {
   const btn = document.getElementById('ct-submit');
   const key = (input.value || '').trim();
   if (!key) {
-    status.textContent = 'Paste your API key first.';
+    status.textContent = '请先粘贴 API Key。';
     status.className = 'text-xs text-amber-400 min-h-[1.2em]';
     return;
   }
   btn.disabled = true;
-  btn.textContent = 'Connecting…';
+  btn.textContent = '接入中…';
   status.textContent = '';
   try {
     const r = await fetch(`/api/tools/${tool.name}/connect`, {
@@ -2624,20 +2720,20 @@ async function submitConnectModal() {
     });
     const body = await r.json();
     if (!r.ok) {
-      status.textContent = body.error || `Save failed (HTTP ${r.status})`;
+      status.textContent = body.error || `保存失败（HTTP ${r.status}）`;
       status.className = 'text-xs text-red-400 min-h-[1.2em]';
       btn.disabled = false;
-      btn.textContent = 'Save & Connect';
+      btn.textContent = '保存并连接';
       return;
     }
-    status.textContent = '✓ Connected.';
+    status.textContent = '✓ 已连接。';
     status.className = 'text-xs text-emerald-400 min-h-[1.2em]';
     setTimeout(() => { closeConnectModal(); loadTools(true); }, 700);
   } catch (e) {
-    status.textContent = 'Network error.';
+    status.textContent = '网络错误。';
     status.className = 'text-xs text-red-400 min-h-[1.2em]';
     btn.disabled = false;
-    btn.textContent = 'Save & Connect';
+    btn.textContent = '保存并连接';
   }
 }
 
@@ -2651,7 +2747,7 @@ async function connectTool(name) {
   }
 
   if (tool.authType === 'oauth' || tool.authType === 'caldav') {
-    alert('OAuth integrations are rolling out in the next release — coming soon.');
+    alert('OAuth 集成将在下个版本推出 —— 敬请期待.');
     return;
   }
 }
@@ -2659,11 +2755,11 @@ async function connectTool(name) {
 async function disconnectTool(name) {
   const tool = _toolsCache.find(t => t.name === name);
   if (!tool) return;
-  if (!confirm(`Disconnect ${tool.displayName}? You can re-add it any time.`)) return;
+  if (!confirm(`确定断开 ${tool.displayName}？随时可以重新接入。`)) return;
   const r = await fetch(`/api/tools/${name}`, { method: 'DELETE', credentials: 'include' });
   if (!r.ok) {
     const body = await r.json().catch(() => ({}));
-    alert(body.error || 'Disconnect failed');
+    alert(body.error || '断开失败');
     return;
   }
   loadTools(true);
@@ -2687,8 +2783,260 @@ const LLM_PROVIDERS = [
   ['mistral',    'Mistral',                                  'https://console.mistral.ai/api-keys'],
   ['glm',        'GLM (Zhipu)',                              'https://open.bigmodel.cn'],
   ['kimi',       'Kimi (Moonshot)',                          'https://platform.moonshot.cn'],
-  ['ollama',     'Ollama — local, no key needed',            ''],
+  ['ollama',     'Ollama —— 本地，无需密钥',            ''],
 ];
+
+// ── 模型 / 图像生成设置（设置页） ────────────────────────────────────────────
+let _llmCatalog = [];
+let _imageCatalog = [];
+
+function _fillSelect(sel, catalog, current) {
+  sel.innerHTML = (catalog || []).map(item =>
+    `<option value="${item.id}" ${item.id === current ? 'selected' : ''}>${item.label || item.id}</option>`
+  ).join('');
+}
+
+function _showMsg(id, text, kind) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'text-[.85rem] mt-3 min-h-[1.3em] ' +
+    (kind === 'error' ? 'text-red-400' : kind === 'ok' ? 'text-emerald-400' : 'text-gray-400');
+}
+
+function _catalogItem(catalog, id) {
+  return (catalog || []).find(c => c.id === id) || {};
+}
+
+function toggleLLMKeyVis() {
+  const inp = document.getElementById('llm-apikey');
+  const btn = inp?.parentElement?.querySelector('button');
+  if (!inp) return;
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  if (btn) btn.textContent = show ? '隐藏' : '显示';
+}
+
+function toggleImageKeyVis() {
+  const inp = document.getElementById('image-apikey');
+  const btn = inp?.parentElement?.querySelector('button');
+  if (!inp) return;
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  if (btn) btn.textContent = show ? '隐藏' : '显示';
+}
+
+function onLLMProviderChange() {
+  const sel = document.getElementById('llm-provider');
+  const item = _catalogItem(_llmCatalog, sel?.value);
+  // 只在用户尚未手动改过时自动补默认值
+  const modelEl = document.getElementById('llm-model');
+  const baseEl = document.getElementById('llm-baseurl');
+  if (modelEl && !modelEl.dataset.touched) modelEl.value = item.model || '';
+  if (baseEl && !baseEl.dataset.touched) baseEl.value = item.base || '';
+  const link = document.getElementById('llm-console-link');
+  if (link) {
+    if (item.keyUrl) { link.href = item.keyUrl; link.style.display = ''; }
+    else { link.style.display = 'none'; }
+  }
+  const hint = document.getElementById('llm-key-hint');
+  if (hint) {
+    hint.textContent = item.needsKey
+      ? '密钥只保存在本机 herandhim.json，不会上传。'
+      : '该后端通常不需要密钥，留空即可。';
+  }
+}
+
+function onImageProviderChange() {
+  const sel = document.getElementById('image-provider');
+  const item = _catalogItem(_imageCatalog, sel?.value);
+  const modelEl = document.getElementById('image-model');
+  const baseEl = document.getElementById('image-baseurl');
+  if (modelEl && !modelEl.dataset.touched) modelEl.value = item.model || '';
+  if (baseEl && !baseEl.dataset.touched) baseEl.value = item.base || '';
+  const hint = document.getElementById('image-key-hint');
+  if (hint) {
+    hint.textContent = item.needsKey
+      ? '密钥只保存在本机，不会上传。'
+      : '该后端通常不需要密钥。';
+  }
+}
+
+async function loadLLMSettings() {
+  const status = document.getElementById('llm-settings-status');
+  if (status) status.textContent = '加载中…';
+  try {
+    const r = await fetch('/api/llm/settings', { credentials: 'include' });
+    const data = await r.json();
+    if (!r.ok || data.error) {
+      _showMsg('llm-settings-msg', data.error || '读取模型设置失败。', 'error');
+      if (status) status.textContent = '加载失败';
+      return;
+    }
+    _llmCatalog = data.catalog || [];
+    const sel = document.getElementById('llm-provider');
+    if (sel) {
+      _fillSelect(sel, _llmCatalog, data.provider);
+      sel.onchange = onLLMProviderChange;
+    }
+    const modelEl = document.getElementById('llm-model');
+    const baseEl = document.getElementById('llm-baseurl');
+    const keyEl = document.getElementById('llm-apikey');
+    if (modelEl) { modelEl.value = data.model || ''; modelEl.dataset.touched = ''; }
+    if (baseEl) { baseEl.value = data.baseUrl || ''; baseEl.dataset.touched = ''; }
+    if (keyEl) {
+      keyEl.value = '';
+      keyEl.placeholder = data.apiKeySet ? `已保存 ${data.apiKeyMasked || '****'}（留空则不修改）` : 'sk-…';
+    }
+    onLLMProviderChange();
+    if (status) status.textContent = data.configured ? '已配置' : '未配置';
+  } catch (e) {
+    _showMsg('llm-settings-msg', '网络错误，无法读取模型设置。', 'error');
+    if (status) status.textContent = '加载失败';
+  }
+}
+
+async function saveLLMSettings() {
+  const provider = document.getElementById('llm-provider')?.value || '';
+  const model = (document.getElementById('llm-model')?.value || '').trim();
+  const baseUrl = (document.getElementById('llm-baseurl')?.value || '').trim();
+  const apiKey = (document.getElementById('llm-apikey')?.value || '').trim();
+  if (!provider) { _showMsg('llm-settings-msg', '请先选择供应商。', 'error'); return; }
+  _showMsg('llm-settings-msg', '保存中…', '');
+  try {
+    const body = { provider, model, baseUrl };
+    if (apiKey) body.apiKey = apiKey;
+    const r = await fetch('/api/llm/settings', {
+      method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || data.ok === false) {
+      _showMsg('llm-settings-msg', data.error || `保存失败（HTTP ${r.status}）。`, 'error');
+      return;
+    }
+    if (data.warning) {
+      _showMsg('llm-settings-msg', data.warning, 'error');
+    } else {
+      _showMsg('llm-settings-msg', data.providerReady === false
+        ? '已保存，但模型尚未就绪 —— 请检查密钥或 API 地址。'
+        : '✓ 已保存，立即生效。', data.providerReady === false ? 'error' : 'ok');
+    }
+    await loadLLMSettings();  // 回读，刷新掩码占位符
+  } catch (e) {
+    _showMsg('llm-settings-msg', '网络错误，保存失败。', 'error');
+  }
+}
+
+async function testLLMConnection() {
+  _showMsg('llm-settings-msg', '正在发送一条测试消息…', '');
+  try {
+    const r = await fetch('/api/llm/test', { method: 'POST', credentials: 'include' });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || data.ok === false) {
+      _showMsg('llm-settings-msg', data.error || `测试失败（HTTP ${r.status}）。`, 'error');
+      return;
+    }
+    _showMsg('llm-settings-msg', `✓ 测试成功：${data.reply || data.message || '模型已响应'}`, 'ok');
+  } catch (e) {
+    _showMsg('llm-settings-msg', '网络错误，测试未完成。', 'error');
+  }
+}
+
+async function loadImageSettings() {
+  const status = document.getElementById('image-settings-status');
+  if (status) status.textContent = '加载中…';
+  try {
+    const r = await fetch('/api/image/settings', { credentials: 'include' });
+    const data = await r.json();
+    if (!r.ok || data.error) {
+      _showMsg('image-settings-msg', data.error || '读取图像设置失败。', 'error');
+      if (status) status.textContent = '加载失败';
+      return;
+    }
+    _imageCatalog = data.catalog || [];
+    const sel = document.getElementById('image-provider');
+    if (sel) {
+      _fillSelect(sel, _imageCatalog, data.provider);
+      sel.onchange = onImageProviderChange;
+    }
+    const modelEl = document.getElementById('image-model');
+    const baseEl = document.getElementById('image-baseurl');
+    const keyEl = document.getElementById('image-apikey');
+    if (modelEl) { modelEl.value = data.model || ''; modelEl.dataset.touched = ''; }
+    if (baseEl) { baseEl.value = data.baseUrl || ''; baseEl.dataset.touched = ''; }
+    if (keyEl) {
+      keyEl.value = '';
+      keyEl.placeholder = data.apiKeySet ? `已保存 ${data.apiKeyMasked || '****'}（留空则不修改）` : 'sk-…';
+    }
+    onImageProviderChange();
+    if (status) status.textContent = data.apiKeySet ? '已配置' : '未配置';
+  } catch (e) {
+    _showMsg('image-settings-msg', '网络错误，无法读取图像设置。', 'error');
+    if (status) status.textContent = '加载失败';
+  }
+}
+
+async function saveImageSettings() {
+  const provider = document.getElementById('image-provider')?.value || '';
+  const model = (document.getElementById('image-model')?.value || '').trim();
+  const baseUrl = (document.getElementById('image-baseurl')?.value || '').trim();
+  const apiKey = (document.getElementById('image-apikey')?.value || '').trim();
+  if (!provider) { _showMsg('image-settings-msg', '请先选择图像后端。', 'error'); return; }
+  _showMsg('image-settings-msg', '保存中…', '');
+  try {
+    const body = { provider, model, baseUrl };
+    if (apiKey) body.apiKey = apiKey;
+    const r = await fetch('/api/image/settings', {
+      method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || data.ok === false) {
+      _showMsg('image-settings-msg', data.error || `保存失败（HTTP ${r.status}）。`, 'error');
+      return;
+    }
+    _showMsg('image-settings-msg', '✓ 已保存，立即生效，刷新后仍会保留。', 'ok');
+    await loadImageSettings();
+  } catch (e) {
+    _showMsg('image-settings-msg', '网络错误，保存失败。', 'error');
+  }
+}
+
+async function testImageGeneration() {
+  _showMsg('image-settings-msg', '正在生成一张测试图…', '');
+  const preview = document.getElementById('image-test-preview');
+  const img = document.getElementById('image-test-img');
+  try {
+    const r = await fetch('/api/image/test', { method: 'POST', credentials: 'include' });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || data.ok === false) {
+      _showMsg('image-settings-msg', data.error || `测试失败（HTTP ${r.status}）。`, 'error');
+      if (preview) preview.classList.add('hidden');
+      return;
+    }
+    _showMsg('image-settings-msg', '✓ 测试成功，图像已生成。', 'ok');
+    if (preview && img && data.image) {
+      const raw = data.image || data.b64 || data.url || '';
+      if (raw.startsWith('http')) img.src = raw;
+      else if (raw.startsWith('data:')) img.src = raw;
+      else if (raw) img.src = 'data:image/png;base64,' + raw;
+      preview.classList.remove('hidden');
+    }
+  } catch (e) {
+    _showMsg('image-settings-msg', '网络错误，测试未完成。', 'error');
+  }
+}
+
+// 输入被手动改过就不再被供应商默认值覆盖
+document.addEventListener('input', (e) => {
+  const id = e.target && e.target.id;
+  if (id === 'llm-model' || id === 'llm-baseurl' || id === 'image-model' || id === 'image-baseurl') {
+    e.target.dataset.touched = '1';
+  }
+});
 
 async function maybeAskForLlmKey() {
   let ready = true;
@@ -2706,22 +3054,22 @@ async function maybeAskForLlmKey() {
   el.innerHTML = `
     <div class="w-full max-w-lg rounded-2xl bg-surface-900 border border-surface-700/60 p-6 space-y-4">
       <div>
-        <h2 class="text-xl font-semibold text-white">Add a model key to begin</h2>
+        <h2 class="text-xl font-semibold text-white">先添加模型密钥</h2>
         <p class="text-sm text-gray-400 mt-1">
-          HerAndHim runs on your own API key — it's stored only on this machine.
-          Pick a provider and paste the key.
+          HerAndHim 使用你自己的 API Key —— 只保存在本机。
+          选一个供应商，粘贴密钥。
         </p>
       </div>
       <select id="llm-key-provider"
         class="w-full px-3.5 py-2.5 bg-surface-950 border border-surface-700/60 rounded-lg text-sm text-white">
         ${opts}
       </select>
-      <input id="llm-key-value" type="password" placeholder="sk-..." autocomplete="off"
+      <input id="llm-key-value" type="password" placeholder="sk-…" autocomplete="off"
         class="w-full px-3.5 py-2.5 bg-surface-950 border border-surface-700/60 rounded-lg text-sm text-white placeholder:text-gray-600">
       <a id="llm-key-link" href="#" target="_blank" rel="noopener"
-         class="block text-xs text-brand-400 hover:text-brand-300">Where do I get a key? →</a>
+         class="block text-xs text-brand-400 hover:text-brand-300">去哪里拿 Key？→</a>
       <p id="llm-key-status" class="text-sm min-h-[1.2em] text-gray-500"></p>
-      <button id="llm-key-save" class="btn-primary w-full !py-2.5">Save and continue</button>
+      <button id="llm-key-save" class="btn-primary w-full !py-2.5">保存并继续</button>
     </div>`;
   document.body.appendChild(el);
 
@@ -2736,7 +3084,7 @@ async function maybeAskForLlmKey() {
     const local = !row[2];
     link.style.display = local ? 'none' : 'block';
     link.href = row[2] || '#';
-    val.placeholder = local ? 'not needed — leave blank' : 'sk-...';
+    val.placeholder = local ? '不需要 —— 留空即可' : 'sk-…';
   };
   sel.onchange = syncProvider;
   syncProvider();
@@ -2745,8 +3093,8 @@ async function maybeAskForLlmKey() {
     const provider = sel.value;
     const key = val.value.trim();
     const local = provider === 'ollama';
-    if (!key && !local) { status.textContent = 'Paste your key first.'; return; }
-    save.disabled = true; status.textContent = 'Saving…';
+    if (!key && !local) { status.textContent = '请先粘贴密钥。'; return; }
+    save.disabled = true; status.textContent = '保存中…';
     try {
       const cur = await (await fetch('/api/config', { credentials: 'include' })).json();
       const cfg = cur.config || cur || {};
@@ -2760,16 +3108,16 @@ async function maybeAskForLlmKey() {
       });
       const data = await r.json();
       if (!r.ok || data.ok === false) {
-        status.textContent = data.error || 'Save failed.'; save.disabled = false; return;
+        status.textContent = data.error || '保存失败。'; save.disabled = false; return;
       }
       if (data.providerReady === false) {
-        status.textContent = 'Saved, but that key was rejected — double-check it.';
+        status.textContent = '已保存，但该密钥被拒绝 —— 请再核对一下。';
         save.disabled = false; return;
       }
       el.remove();
       maybeOpenWizardOnFirstLoad();
     } catch (e) {
-      status.textContent = 'Network error.'; save.disabled = false;
+      status.textContent = '网络错误。'; save.disabled = false;
     }
   };
   val.addEventListener('keydown', e => { if (e.key === 'Enter') save.click(); });
@@ -2792,8 +3140,8 @@ ensureAccess().then(() => {
     <div class="p-8 sm:p-10">
       <!-- Header -->
       <div class="mb-1 flex items-baseline justify-between">
-        <span id="wiz-progress" class="text-[.6875rem] text-gray-500 uppercase tracking-widest">Step 1 of 3</span>
-        <button id="wiz-close" onclick="closeSetupWizard()" class="text-gray-500 hover:text-white text-sm hidden" title="Close">✕</button>
+        <span id="wiz-progress" class="text-[.6875rem] text-gray-500 uppercase tracking-widest">第 1 步 / 共 3 步</span>
+        <button id="wiz-close" onclick="closeSetupWizard()" class="text-gray-500 hover:text-white text-sm hidden" title="关闭">✕</button>
       </div>
 
       <!-- Progress bar -->
@@ -2810,9 +3158,9 @@ ensureAccess().then(() => {
 
       <!-- Footer -->
       <div class="mt-6 flex items-center justify-between border-t border-surface-700/50 pt-5">
-        <button id="wiz-back" onclick="wizardBack()" class="btn-ghost !py-2 !px-4 text-sm">← Back</button>
+        <button id="wiz-back" onclick="wizardBack()" class="btn-ghost !py-2 !px-4 text-sm">← 上一步</button>
         <span id="wiz-status" class="text-sm min-h-[1.2em] text-gray-500"></span>
-        <button id="wiz-next" onclick="wizardNext()" class="btn-primary !py-2.5 !px-6 text-sm">Next →</button>
+        <button id="wiz-next" onclick="wizardNext()" class="btn-primary !py-2.5 !px-6 text-sm">下一步 →</button>
       </div>
     </div>
   </div>
@@ -2832,17 +3180,17 @@ ensureAccess().then(() => {
           </div>
           <div class="min-w-0">
             <div id="ct-title" class="text-base font-semibold text-white truncate">Tool</div>
-            <div class="text-[.6875rem] text-gray-500 uppercase tracking-widest">Credentials</div>
+            <div class="text-[.6875rem] text-gray-500 uppercase tracking-widest">凭据</div>
           </div>
         </div>
-        <button onclick="closeConnectModal()" class="text-gray-500 hover:text-white text-sm" title="Close">✕</button>
+        <button onclick="closeConnectModal()" class="text-gray-500 hover:text-white text-sm" title="关闭">✕</button>
       </div>
 
       <p id="ct-description" class="text-[.78rem] text-gray-400 mt-3 leading-relaxed"></p>
 
       <!-- Steps -->
       <div class="mt-5">
-        <div class="text-[.6875rem] text-gray-400 uppercase tracking-widest mb-2">Setup steps</div>
+        <div class="text-[.6875rem] text-gray-400 uppercase tracking-widest mb-2">设置步骤</div>
         <ol id="ct-steps" class="text-[.78rem] text-gray-300 space-y-2"></ol>
       </div>
 
@@ -2850,17 +3198,17 @@ ensureAccess().then(() => {
       <a id="ct-portal" target="_blank" rel="noopener"
          class="hidden mt-4 w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg border border-surface-700/60 bg-surface-950 hover:bg-surface-800 text-sm text-gray-200 transition">
         <svg class="w-3.5 h-3.5 text-pink-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 2l-9 9M15 3h6v6M10 14L3 21M3 14v7h7"/></svg>
-        <span>Open Settings</span>
+        <span>打开设置</span>
       </a>
 
       <!-- API key input -->
       <div class="mt-5">
-        <div class="text-[.78rem] text-gray-300 font-medium mb-1.5">API Token</div>
+        <div class="text-[.78rem] text-gray-300 font-medium mb-1.5">API 令牌</div>
         <input id="ct-input" type="password"
-               placeholder="Paste your API key…"
+               placeholder="粘贴你的 API Key…"
                class="w-full px-3.5 py-2.5 bg-surface-950 border border-surface-700/60 rounded-lg text-sm font-mono text-white placeholder:text-gray-600 focus:outline-none focus:border-pink-400/60 transition" />
         <button id="ct-toggle" onclick="toggleConnectValue()"
-                class="mt-2 text-[.6875rem] text-gray-500 hover:text-white transition">👁 Show value</button>
+                class="mt-2 text-[.6875rem] text-gray-500 hover:text-white transition">👁 显示</button>
         <p id="ct-status" class="text-xs text-gray-500 min-h-[1.2em] mt-2"></p>
       </div>
 
@@ -2873,7 +3221,7 @@ ensureAccess().then(() => {
 
       <!-- Footnote -->
       <p class="mt-4 text-center text-[.6875rem] text-gray-600">
-        Credentials are encrypted and stored securely.
+        凭据经过加密并安全存储。
       </p>
     </div>
   </div>
@@ -2883,35 +3231,35 @@ ensureAccess().then(() => {
   <div class="w-full max-w-lg bg-surface-900 border border-surface-700/60 rounded-2xl shadow-2xl">
     <div class="p-8">
       <div class="mb-1 flex items-baseline justify-between">
-        <span class="text-[.6875rem] text-emerald-400 uppercase tracking-widest">Almost done</span>
-        <button onclick="closeConnectTelegramPanel()" class="text-gray-500 hover:text-white text-sm" title="Close">✕</button>
+        <span class="text-[.6875rem] text-emerald-400 uppercase tracking-widest">即将完成</span>
+        <button onclick="closeConnectTelegramPanel()" class="text-gray-500 hover:text-white text-sm" title="关闭">✕</button>
       </div>
-      <h2 class="text-2xl font-bold text-white tracking-tight mb-1 mt-2">Connect your Telegram bot</h2>
-      <p class="text-sm text-gray-400 mb-6">One last step — you'll chat with them through your own private Telegram bot.</p>
+      <h2 class="text-2xl font-bold text-white tracking-tight mb-1 mt-2">接入你的 Telegram 机器人</h2>
+      <p class="text-sm text-gray-400 mb-6">最后一步 —— 你将通过自己的私有 Telegram 机器人和 TA 聊天。</p>
 
       <ol class="text-sm text-gray-300 space-y-3 mb-6 pl-1">
         <li class="flex gap-3">
           <span class="text-emerald-400 font-mono text-xs pt-0.5">1.</span>
-          <span>Open <a href="https://t.me/BotFather" target="_blank" rel="noopener" class="text-brand-400 hover:underline">@BotFather</a> on Telegram, send <code class="px-1.5 py-0.5 rounded bg-surface-800 text-gray-200 text-xs">/newbot</code>, and pick a name + username.</span>
+          <span>Open <a href="https://t.me/BotFather" target="_blank" rel="noopener" class="text-brand-400 hover:underline">@BotFather</a> 在 Telegram 中向 <code class="px-1.5 py-0.5 rounded bg-surface-800 text-gray-200 text-xs">/newbot</code>发送，起个名字和用户名。</span>
         </li>
         <li class="flex gap-3">
           <span class="text-emerald-400 font-mono text-xs pt-0.5">2.</span>
-          <span>BotFather replies with a token that looks like <code class="px-1.5 py-0.5 rounded bg-surface-800 text-gray-200 text-xs">123456:AAEd-…</code>. Copy it.</span>
+          <span>BotFather 会回复一个形如 <code class="px-1.5 py-0.5 rounded bg-surface-800 text-gray-200 text-xs">123456:AAEd-…</code>的 token，把它复制下来。</span>
         </li>
         <li class="flex gap-3">
           <span class="text-emerald-400 font-mono text-xs pt-0.5">3.</span>
-          <span>Paste it below and click Connect bot.</span>
+          <span>粘贴到下方并点击「接入机器人」。</span>
         </li>
       </ol>
 
-      <label class="block text-[.78rem] text-gray-300 font-medium mb-2">Telegram bot token</label>
-      <input id="connect-tg-input" type="text" placeholder="123456789:AA…"
+      <label class="block text-[.78rem] text-gray-300 font-medium mb-2">Telegram 机器人 token</label>
+      <input id="connect-tg-input" type="text" placeholder="123456789:AA…（BotFather 发给你的）"
         class="w-full px-3.5 py-2.5 bg-surface-950 border border-surface-700/60 rounded-lg text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-brand-500/60 transition mb-2" />
       <p id="connect-tg-status" class="text-xs text-gray-500 min-h-[1.2em]"></p>
 
       <div class="mt-5 flex items-center justify-end gap-3 border-t border-surface-700/50 pt-5">
-        <button onclick="closeConnectTelegramPanel()" class="btn-ghost !py-2 !px-4 text-sm">Skip for now</button>
-        <button id="connect-tg-submit" onclick="submitConnectTelegram()" class="btn-primary !py-2.5 !px-6 text-sm">Connect bot</button>
+        <button onclick="closeConnectTelegramPanel()" class="btn-ghost !py-2 !px-4 text-sm">暂时跳过</button>
+        <button id="connect-tg-submit" onclick="submitConnectTelegram()" class="btn-primary !py-2.5 !px-6 text-sm">接入机器人</button>
       </div>
     </div>
   </div>

@@ -12,8 +12,12 @@ QQ 官方机器人（QQ 开放平台）渠道。
     所以群聊天然就是「被叫到才说话」）。
   * 发消息：``POST /v2/users/{user_openid}/messages``（单聊）或
     ``POST /v2/groups/{group_openid}/messages``（群聊）。被动回复必须带上
-    收到的 ``msg_id`` 和自增的 ``msg_seq``，同一个 msg_id 最多回 5 条、60 分钟内有效；
+    收到的 ``msg_id``（或事件的 ``event_id``，二者选一）和自增的 ``msg_seq``；
+    同一个 msg_id 单聊最多回 4 条、群聊 5 条（机器人是群主/管理员时 50 条），
+    60 分钟内有效；相同 ``msg_id + msg_seq`` 重复发送会失败，所以 seq 自增。
     不带 msg_id 就是主动消息，受平台频控（未认证 30 条/分，认证 60 条/分）。
+    ``msg_type``：0=纯文本(content) 2=Markdown 6=输入中(input_notify)
+    7=富媒体(media) 8=图文卡片(card)。
   * 图片/语音/文件：先 ``POST /v2/{users|groups}/{openid}/files`` 上传
     （``file_type`` 1=图片 2=视频 3=语音 4=文件），拿回 ``file_info`` 再用
     ``msg_type=7`` 发送。单聊与群聊的上传通道互相独立。
@@ -57,8 +61,12 @@ INTENT_GROUP_AND_C2C_EVENT = 1 << 25
 # docs cap ``content`` at 2000, so stay a little under it.
 TEXT_LIMIT = 1500
 
-# Passive replies: one inbound msg_id allows at most 5 replies within 60 minutes.
-MAX_PASSIVE_REPLIES = 5
+# Passive replies (官方文档：被动消息有效时间 60 分钟)：
+#   单聊 —— 每个消息最多回复 4 次；
+#   群聊 —— 每个消息最多回复 5 次（机器人为群主/管理员时 50 次）。
+PASSIVE_LIMIT_C2C = 4
+PASSIVE_LIMIT_GROUP = 5
+PASSIVE_LIMIT_GROUP_ADMIN = 50
 PASSIVE_TTL_SEC = 55 * 60
 
 # Unsolicited messages (no ``msg_id``) share a brutally small platform quota:
@@ -88,8 +96,45 @@ class QQApiError(RuntimeError):
         self.body = body
         self.path = path
         code = body.get("code") if isinstance(body, dict) else None
+        self.code = code if isinstance(code, int) else None
         message = body.get("message") if isinstance(body, dict) else None
-        super().__init__(f"QQ API {status} {path}: {code} {message or body}")
+        hint = ERROR_HINTS.get(self.code or -1)
+        suffix = f"（{hint}）" if hint else ""
+        super().__init__(f"QQ API {status} {path}: {code} {message or body}{suffix}")
+
+    @property
+    def hint(self) -> str:
+        """Chinese explanation of the platform error code (empty when unknown)."""
+        return ERROR_HINTS.get(self.code or -1, "")
+
+
+# 官方文档「错误码」表的中文摘录 —— 日志与上层提示直接引用，避免英文码值裸奔。
+ERROR_HINTS: dict[int, str] = {
+    22006: "消息类型与内容不匹配",
+    22009: "主动消息配额已用尽",
+    50059: "输入类型错误",
+    304061: "消息内容无效",
+    304080: "文件信息无效",
+    304103: "消息 ID 已过期，不能回复",
+    40034004: "富媒体信息转存失败，请重试",
+    40034005: "回复消息 msg_id 已过期",
+    40034006: "消息内容违规",
+    40034024: "msg_id 无效或越权",
+    40034028: "被动回复时间或次数超限",
+    40034100: "主动消息发送超过频控限制",
+    40034105: "主动消息发送失败，无权限",
+    40054004: "无好友关系，请先添加机器人为好友",
+    40054005: "消息被去重（msg_seq 重复）",
+    40054007: "消息长度超限",
+    40054013: "用户拒收消息",
+    40054016: "机器人已下线",
+    40054018: "消息过长或异常",
+    50055002: "消息发送异常，请稍后重试",
+}
+
+# 被动回复失效（换主动消息重试一次）与 seq 撞车（换 seq 重试一次）两类可恢复错误。
+_PASSIVE_DEAD_CODES = {40034028, 40034024, 40034005, 304103}
+_SEQ_DUP_CODES = {40054005}
 
 
 class _Reconnect(Exception):
@@ -130,7 +175,11 @@ class QQBot:
         sandbox: bool = False,
         allow_proactive: bool = True,
         voice_enabled: bool = False,
+        show_typing: bool = True,
+        bot_is_group_admin: bool = False,
         proactive_monthly_limit: int = DEFAULT_PROACTIVE_MONTHLY_LIMIT,
+        passive_limit_c2c: int | None = None,
+        passive_limit_group: int | None = None,
         text_limit: int = TEXT_LIMIT,
         client: httpx.AsyncClient | None = None,
         token_url: str | None = None,
@@ -144,7 +193,13 @@ class QQBot:
         }
         self._allow_proactive = allow_proactive
         self._voice_enabled = voice_enabled
+        self._show_typing = show_typing
         self._proactive_limit = max(0, int(proactive_monthly_limit))
+        self._passive_limit_c2c = int(passive_limit_c2c) if passive_limit_c2c else PASSIVE_LIMIT_C2C
+        self._passive_limit_group = (
+            int(passive_limit_group) if passive_limit_group
+            else (PASSIVE_LIMIT_GROUP_ADMIN if bot_is_group_admin else PASSIVE_LIMIT_GROUP)
+        )
         self._text_limit = max(200, int(text_limit))
         self._api_base = (api_base or (SANDBOX_API_BASE if sandbox else DEFAULT_API_BASE)).rstrip("/")
         self._token_url = token_url or DEFAULT_TOKEN_URL
@@ -163,7 +218,8 @@ class QQBot:
         self._last_seq: int | None = None
         self._ws_session_id: str | None = None
 
-        # target -> {"msg_id": str, "seq": int, "ts": float}
+        # target -> {"msg_id": str, "event_id": str, "seq": int, "replies": int,
+        #            "limit": int, "ts": float}
         self._reply_ctx: dict[str, dict] = {}
         # The platform may push the same event twice; ignore repeats.
         self._seen_ids: dict[str, float] = {}
@@ -459,7 +515,9 @@ class QQBot:
             self._last_seq = seq
 
         if op == 0:
-            self._dispatch(payload.get("t"), payload.get("d") or {})
+            # 官方文档：event_id 取事件最外层的 ``id``，可作被动回复的 msg_id 替代。
+            self._dispatch(payload.get("t"), payload.get("d") or {},
+                           event_id=str(payload.get("id") or ""))
         elif op == 1:  # server asks for an immediate heartbeat
             await ws.send(json.dumps({"op": 1, "d": self._last_seq}))
         elif op == 7:
@@ -470,16 +528,22 @@ class QQBot:
             raise _InvalidSession
         # op 10 hello / op 11 ack / op 12–14 guild-only: nothing to do here.
 
-    def _dispatch(self, event: str | None, data: dict) -> None:
+    def _dispatch(self, event: str | None, data: dict, event_id: str = "") -> None:
         handler = {
             "READY": self._on_ready,
             "C2C_MESSAGE_CREATE": self._on_c2c_message,
             "GROUP_AT_MESSAGE_CREATE": self._on_group_message,
+            "FRIEND_ADD": self._on_friend_add,
         }.get(event or "")
         if handler is None:
             return
         # Slow handlers (LLM calls) must never block the gateway reader.
-        task = asyncio.create_task(handler(data))
+        if handler is self._on_ready:
+            task = asyncio.create_task(handler(data))
+        elif handler is self._on_friend_add:
+            task = asyncio.create_task(handler(data, event_id))
+        else:
+            task = asyncio.create_task(handler(data, event_id))
         self._task_set.add(task)
         task.add_done_callback(self._task_set.discard)
 
@@ -489,19 +553,20 @@ class QQBot:
         logger.info("[QQ] ready as bot %s (session %s)",
                     user.get("username") or self._app_id, self._ws_session_id)
 
-    async def _on_c2c_message(self, data: dict) -> None:
+    async def _on_c2c_message(self, data: dict, event_id: str = "") -> None:
         author = data.get("author") or {}
         user_id = author.get("user_openid") or author.get("id") or ""
         await self._handle_message(
             scene="c2c",
             target=f"c2c:{user_id}",
             msg_id=data.get("id") or "",
+            event_id=event_id,
             user_id=user_id,
             content=data.get("content") or "",
             attachments=data.get("attachments") or [],
         )
 
-    async def _on_group_message(self, data: dict) -> None:
+    async def _on_group_message(self, data: dict, event_id: str = "") -> None:
         group_id = data.get("group_openid") or ""
         author = data.get("author") or {}
         user_id = author.get("member_openid") or author.get("id") or ""
@@ -509,9 +574,32 @@ class QQBot:
             scene="group",
             target=f"group:{group_id}",
             msg_id=data.get("id") or "",
+            event_id=event_id,
             user_id=user_id,
             content=data.get("content") or "",
             attachments=data.get("attachments") or [],
+        )
+
+    async def _on_friend_add(self, data: dict, event_id: str = "") -> None:
+        """FRIEND_ADD —— 用 event_id 被动回复一句欢迎（官方支持的事件回复）。"""
+        user_id = ""
+        if isinstance(data, dict):
+            author = data.get("author") or data.get("user") or {}
+            if isinstance(author, dict):
+                user_id = author.get("user_openid") or author.get("id") or ""
+            user_id = user_id or data.get("user_openid") or data.get("id") or ""
+        if not user_id or not self._is_allowed(str(user_id)):
+            return
+        target = f"c2c:{user_id}"
+        await self._maybe_save_target(target)
+        if event_id:
+            self._reply_ctx[target] = {
+                "msg_id": "", "event_id": event_id, "seq": 0,
+                "replies": 0, "limit": self._passive_limit_c2c, "ts": time.time(),
+            }
+        await self._send_text(
+            target, "已加你为好友啦～直接跟我说话就行。\n"
+                    "指令：/reset 重开对话 · /status 会话信息 · /compact 压缩上下文",
         )
 
     # ── Inbound message handling ─────────────────────────────────────────────
@@ -538,6 +626,7 @@ class QQBot:
         user_id: str,
         content: str,
         attachments: list[dict],
+        event_id: str = "",
     ) -> None:
         if self._seen(msg_id):
             logger.debug("[QQ] duplicate msg_id %s ignored", msg_id)
@@ -550,8 +639,17 @@ class QQBot:
         await self._maybe_save_target(target)
 
         # Everything we send from here on may use the passive credit attached
-        # to this msg_id (and no proactive quota).
-        self._reply_ctx[target] = {"msg_id": msg_id, "seq": 0, "ts": time.time()}
+        # to this msg_id (and no proactive quota). Budget: 单聊 4 条 / 群聊 5 条
+        # （机器人为群主或管理员时 50 条），60 分钟内有效（官方文档）。
+        self._reply_ctx[target] = {
+            "msg_id": msg_id,
+            "event_id": event_id,
+            "seq": 0,
+            "replies": 0,
+            "limit": (self._passive_limit_group if scene == "group"
+                      else self._passive_limit_c2c),
+            "ts": time.time(),
+        }
 
         text = _AT_PREFIX_RE.sub("", content or "").strip()
 
@@ -730,18 +828,50 @@ class QQBot:
 
     # ── Outbound: text / media ───────────────────────────────────────────────
 
-    def _next_passive(self, target: str) -> tuple[str, int] | None:
-        """Next (msg_id, msg_seq) for a passive reply, or None when exhausted."""
+    def _ctx_alive(self, target: str) -> dict | None:
+        """The live passive-reply context for ``target`` (None when expired)."""
         ctx = self._reply_ctx.get(target)
         if not ctx:
             return None
         if time.time() - ctx["ts"] > PASSIVE_TTL_SEC:
             self._reply_ctx.pop(target, None)
             return None
-        if ctx["seq"] >= MAX_PASSIVE_REPLIES:
+        return ctx
+
+    def _next_passive(self, target: str) -> tuple[str, str, int] | None:
+        """Next ``(field, id, msg_seq)`` for a passive reply, or None when spent.
+
+        ``field`` is ``"msg_id"`` or ``"event_id"`` — the API takes either one
+        (官方文档：event_id 与 msg_id 二选一). Budget follows the documented
+        caps: 单聊 4 次 / 群聊 5 次（群主或管理员 50 次）per message.
+        """
+        ctx = self._ctx_alive(target)
+        if not ctx:
+            return None
+        if ctx["replies"] >= ctx["limit"]:
             return None
         ctx["seq"] += 1
-        return ctx["msg_id"], ctx["seq"]
+        ctx["replies"] += 1
+        field = "msg_id" if ctx.get("msg_id") else "event_id"
+        return field, (ctx.get("msg_id") or ctx.get("event_id") or ""), ctx["seq"]
+
+    def _next_notify_seq(self, target: str) -> tuple[str, str, int] | None:
+        """Seq for a status message (``msg_type=6`` 输入中).
+
+        Shares the ``msg_seq`` counter with replies (the platform rejects the
+        same ``msg_id + msg_seq`` twice) but does not spend reply budget —
+        input_notify is a status frame, not a reply. Failures are cosmetic.
+        """
+        ctx = self._ctx_alive(target)
+        if not ctx:
+            return None
+        ctx["seq"] += 1
+        field = "msg_id" if ctx.get("msg_id") else "event_id"
+        return field, (ctx.get("msg_id") or ctx.get("event_id") or ""), ctx["seq"]
+
+    def _kill_passive(self, target: str) -> None:
+        """Drop the passive context after the platform declared it dead."""
+        self._reply_ctx.pop(target, None)
 
     def _messages_path(self, target: str) -> str:
         scene, openid = parse_target(target)
@@ -764,30 +894,88 @@ class QQBot:
             await self._send_text(target, chunk)
 
     async def send_chat_action(self, chat_id: Any, action: str = "typing") -> None:
-        """No-op: the QQ official bot API has no typing indicator.
+        """Show “对方正在输入…” via ``msg_type=6 input_notify``（官方文档）.
 
-        Exists so ``core.humanize.send_burst`` can drive this channel without
-        a channel-specific branch.
+        Best-effort and silent on failure: a status frame must never cost the
+        user an actual reply. Exists so ``core.humanize.send_burst`` can drive
+        this channel without a channel-specific branch.
         """
-        return None
-
-    async def _send_text(self, target: str, text: str) -> bool:
-        body: dict[str, Any] = {"msg_type": 0, "content": text}
-        passive = self._next_passive(target)
-        if passive:
-            body["msg_id"], body["msg_seq"] = passive
-        elif not self._take_proactive(target):
-            return False
-
+        if not self._show_typing:
+            return
+        target = self._normalize_target(chat_id)
+        notify = self._next_notify_seq(target)
+        body: dict[str, Any] = {
+            "msg_type": 6,
+            "input_notify": {"input_type": 1, "input_second": 30},
+        }
+        if notify:
+            field, value, seq = notify
+            body[field], body["msg_seq"] = value, seq
         try:
             await self._api("POST", self._messages_path(target), body)
-            return True
         except QQApiError as exc:
-            if exc.status == 400 and isinstance(exc.body, dict) and exc.body.get("code") == 22009:
-                logger.warning("[QQ] proactive message rejected by quota (22009)")
-            else:
-                logger.warning("[QQ] send failed: %s", exc)
+            logger.debug("[QQ] input_notify 未送达（不影响回复）: %s", exc.hint or exc)
+        except Exception as exc:  # pragma: no cover - network noise
+            logger.debug("[QQ] input_notify failed: %s", exc)
+
+    def _stamp_passive(self, body: dict[str, Any], target: str) -> bool:
+        """Attach passive-reply keys to ``body``; False when the budget is out."""
+        passive = self._next_passive(target)
+        if not passive:
             return False
+        field, value, seq = passive
+        body[field], body["msg_seq"] = value, seq
+        return True
+
+    async def _send_text(self, target: str, text: str) -> bool:
+        return await self._send_body(target, {"msg_type": 0, "content": text})
+
+    async def _send_body(self, target: str, body: dict[str, Any]) -> bool:
+        """POST one message body, degrading passive → proactive as needed.
+
+        Recovery rules follow the official error table:
+          * 被动回复失效（40034028/40034024/40034005/304103）→ 换主动消息重试一次；
+          * msg_seq 撞车（40054005）→ 自增 seq 重试一次；
+          * 其余错误只记录中文原因，不再硬撞。
+        """
+        used_passive = self._stamp_passive(body, target)
+        if not used_passive:
+            if not self._take_proactive(target):
+                return False
+
+        for attempt in (1, 2):
+            try:
+                await self._api("POST", self._messages_path(target), body)
+                return True
+            except QQApiError as exc:
+                code = exc.code or -1
+                if code in _SEQ_DUP_CODES and attempt == 1 and used_passive:
+                    # Same msg_id + msg_seq already delivered — bump and retry.
+                    ctx = self._ctx_alive(target)
+                    if ctx:
+                        ctx["seq"] += 1
+                        body["msg_seq"] = ctx["seq"]
+                    continue
+                if code in _PASSIVE_DEAD_CODES and attempt == 1 and used_passive:
+                    logger.info(
+                        "[QQ] 被动回复已失效（%s）— 改用主动消息重试", exc.hint or code,
+                    )
+                    self._kill_passive(target)
+                    body.pop("msg_id", None)
+                    body.pop("event_id", None)
+                    body.pop("msg_seq", None)
+                    if not self._take_proactive(target):
+                        return False
+                    continue
+                if code == 22009:
+                    logger.warning("[QQ] 主动消息配额已用尽（22009），本条不再发送")
+                else:
+                    logger.warning("[QQ] 发送失败: %s", exc)
+                return False
+            except Exception as exc:  # pragma: no cover - network noise
+                logger.warning("[QQ] send failed: %s", exc)
+                return False
+        return False
 
     async def _upload(self, target: str, data: bytes, filename: str, file_type: int) -> str | None:
         """Upload bytes as rich media and return the ``file_info`` handle."""
@@ -808,17 +996,7 @@ class QQBot:
 
     async def _send_media(self, target: str, file_info: str) -> bool:
         body: dict[str, Any] = {"msg_type": 7, "media": {"file_info": file_info}}
-        passive = self._next_passive(target)
-        if passive:
-            body["msg_id"], body["msg_seq"] = passive
-        elif not self._take_proactive(target):
-            return False
-        try:
-            await self._api("POST", self._messages_path(target), body)
-            return True
-        except QQApiError as exc:
-            logger.warning("[QQ] media send failed: %s", exc)
-            return False
+        return await self._send_body(target, body)
 
     async def _send_file_media(
         self, target: str, path: str, file_type: int, caption: str = "",
@@ -988,6 +1166,8 @@ def create_bot(session_manager: "SessionManager") -> QQBot | None:
     voice_enabled = config.get_bool(
         "channels", "qq", "voiceEnabled", env="HERANDHIM_QQ_VOICE_ENABLED", default=False,
     )
+    show_typing = config.get_bool("channels", "qq", "showTyping", default=True)
+    bot_is_group_admin = config.get_bool("channels", "qq", "botIsGroupAdmin", default=False)
     try:
         monthly_limit = int(
             config.get_str(
@@ -999,6 +1179,15 @@ def create_bot(session_manager: "SessionManager") -> QQBot | None:
     except (TypeError, ValueError):
         monthly_limit = DEFAULT_PROACTIVE_MONTHLY_LIMIT
 
+    def _opt_int(key: str) -> int | None:
+        raw = config.get_str("channels", "qq", key, default="").strip()
+        if not raw:
+            return None
+        try:
+            return max(1, int(raw))
+        except (TypeError, ValueError):
+            return None
+
     return QQBot(
         session_manager=session_manager,
         app_id=app_id,
@@ -1007,5 +1196,9 @@ def create_bot(session_manager: "SessionManager") -> QQBot | None:
         sandbox=sandbox,
         allow_proactive=allow_proactive,
         voice_enabled=voice_enabled,
+        show_typing=show_typing,
+        bot_is_group_admin=bot_is_group_admin,
         proactive_monthly_limit=monthly_limit,
+        passive_limit_c2c=_opt_int("passiveLimit"),
+        passive_limit_group=_opt_int("passiveGroupLimit"),
     )

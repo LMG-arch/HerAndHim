@@ -27,7 +27,9 @@ import pytest
 
 from herandhim.channels import qq_bot as qq_module
 from herandhim.channels.qq_bot import (
-    MAX_PASSIVE_REPLIES,
+    PASSIVE_LIMIT_C2C,
+    PASSIVE_LIMIT_GROUP,
+    PASSIVE_LIMIT_GROUP_ADMIN,
     QQBot,
     _parse_command,
     parse_target,
@@ -209,24 +211,70 @@ def test_401_refreshes_token_and_retries_once() -> None:
 # ── Passive reply budget ──────────────────────────────────────────────────────
 
 
+def _fresh_ctx(**over) -> dict:
+    ctx = {"msg_id": "m1", "event_id": "e1", "seq": 0,
+           "replies": 0, "limit": PASSIVE_LIMIT_C2C, "ts": time.time()}
+    ctx.update(over)
+    return ctx
+
+
 def test_passive_seq_caps_at_platform_limit() -> None:
     bot = make_bot()
-    bot._reply_ctx["c2c:U1"] = {"msg_id": "m1", "seq": 0, "ts": time.time()}
+    bot._reply_ctx["c2c:U1"] = _fresh_ctx()
 
-    seqs = [bot._next_passive("c2c:U1") for _ in range(MAX_PASSIVE_REPLIES + 1)]
+    seqs = [bot._next_passive("c2c:U1") for _ in range(PASSIVE_LIMIT_C2C + 1)]
 
-    assert [s[1] for s in seqs[:MAX_PASSIVE_REPLIES]] == list(
-        range(1, MAX_PASSIVE_REPLIES + 1)
+    assert [s[2] for s in seqs[:PASSIVE_LIMIT_C2C]] == list(
+        range(1, PASSIVE_LIMIT_C2C + 1)
     )
-    assert all(s[0] == "m1" for s in seqs[:MAX_PASSIVE_REPLIES])
+    assert all(s[0] == "msg_id" and s[1] == "m1" for s in seqs[:PASSIVE_LIMIT_C2C])
     assert seqs[-1] is None, "over-budget replies must downgrade, not reuse seq"
+
+
+def test_c2c_budget_is_four_group_five_admin_fifty() -> None:
+    """官方文档：单聊每条消息最多 4 次被动回复，群聊 5 次，群主/管理员 50 次。"""
+    assert PASSIVE_LIMIT_C2C == 4
+    assert PASSIVE_LIMIT_GROUP == 5
+    assert PASSIVE_LIMIT_GROUP_ADMIN == 50
+
+    bot = make_bot()
+    bot._reply_ctx["c2c:A"] = _fresh_ctx()
+    bot._reply_ctx["group:B"] = _fresh_ctx(limit=PASSIVE_LIMIT_GROUP)
+    assert sum(1 for _ in range(10) if bot._next_passive("c2c:A")) == 4
+    assert sum(1 for _ in range(10) if bot._next_passive("group:B")) == 5
+
+    admin = make_bot(bot_is_group_admin=True)
+    admin._reply_ctx["group:C"] = _fresh_ctx(limit=admin._passive_limit_group)
+    assert admin._passive_limit_group == 50
+    assert sum(1 for _ in range(60) if admin._next_passive("group:C")) == 50
+
+
+def test_event_id_used_when_msg_id_missing() -> None:
+    bot = make_bot()
+    bot._reply_ctx["c2c:U9"] = _fresh_ctx(msg_id="", event_id="EVT42")
+
+    field, value, seq = bot._next_passive("c2c:U9")
+
+    assert (field, value, seq) == ("event_id", "EVT42", 1)
+
+
+def test_notify_seq_shows_typing_without_spending_reply_budget() -> None:
+    bot = make_bot()
+    bot._reply_ctx["c2c:U2"] = _fresh_ctx()
+
+    first = bot._next_notify_seq("c2c:U2")
+    reply = bot._next_passive("c2c:U2")
+
+    assert first is not None and reply is not None
+    # seq must stay unique (same msg_id + msg_seq twice is rejected)…
+    assert first[2] == 1 and reply[2] == 2
+    # …but the typing frame must not cost one of the 4 replies.
+    assert bot._reply_ctx["c2c:U2"]["replies"] == 1
 
 
 def test_expired_passive_window_is_dropped() -> None:
     bot = make_bot()
-    bot._reply_ctx["c2c:U1"] = {
-        "msg_id": "m1", "seq": 0, "ts": time.time() - 61 * 60,
-    }
+    bot._reply_ctx["c2c:U1"] = _fresh_ctx(ts=time.time() - 61 * 60)
 
     assert bot._next_passive("c2c:U1") is None
     assert "c2c:U1" not in bot._reply_ctx
@@ -250,8 +298,8 @@ def test_group_and_c2c_use_different_endpoints() -> None:
     bot = make_bot(client)
 
     async def exercise() -> None:
-        bot._reply_ctx["c2c:U1"] = {"msg_id": "m1", "seq": 0, "ts": time.time()}
-        bot._reply_ctx["group:G1"] = {"msg_id": "m2", "seq": 0, "ts": time.time()}
+        bot._reply_ctx["c2c:U1"] = _fresh_ctx()
+        bot._reply_ctx["group:G1"] = _fresh_ctx(msg_id="m2")
         await bot.send_message("c2c:U1", "私聊")
         await bot.send_message("group:G1", "群聊")
 
@@ -269,7 +317,7 @@ def test_long_text_is_split_under_platform_limit() -> None:
     bot = make_bot(client)
 
     async def exercise() -> None:
-        bot._reply_ctx["c2c:U1"] = {"msg_id": "m1", "seq": 0, "ts": time.time()}
+        bot._reply_ctx["c2c:U1"] = _fresh_ctx()
         await bot.send_message("c2c:U1", "长" * 4000)
 
     asyncio.run(exercise())
@@ -504,3 +552,110 @@ def test_photo_upload_uses_msg_type_7(monkeypatch, tmp_path) -> None:
     assert any(c[1].endswith("/files") for c in client.calls)
     assert client.message_calls[-1][1]["msg_type"] == 7
     assert client.message_calls[-1][1]["media"]["file_info"] == client.file_info
+
+
+# ── Official-doc message shapes & recovery ────────────────────────────────────
+
+
+class FlakyClient(FakeClient):
+    """FakeClient whose message endpoint fails before succeeding."""
+
+    def __init__(self, failures: list[dict]) -> None:
+        super().__init__()
+        self._failures = list(failures)  # each: {"code": int, "status": int}
+
+    async def request(self, method: str, url: str, json: dict | None = None, **kw) -> FakeResponse:
+        if url.endswith("/files") or url.endswith("/getAppAccessToken"):
+            return await super().request(method, url, json=json, **kw)
+        # Snapshot the payload: the sender mutates one dict across retries.
+        self.calls.append((method, url, dict(json or {})))
+        if self._failures:
+            fail = self._failures.pop(0)
+            return FakeResponse(fail.get("status", 400), {"code": fail["code"], "message": "x"})
+        self.message_calls.append((url, dict(json or {})))
+        return FakeResponse(200, {"id": "MSG-RECOVERED"})
+
+
+def test_input_notify_uses_msg_type_6_per_docs() -> None:
+    """官方文档：msg_type=6 + input_notify {input_type:1, input_second} 表示输入中。"""
+    client = FakeClient()
+    bot = make_bot(client)
+    bot._reply_ctx["c2c:U1"] = _fresh_ctx()
+
+    asyncio.run(bot.send_chat_action("c2c:U1"))
+
+    assert len(client.message_calls) == 1
+    url, payload = client.message_calls[0]
+    assert url.endswith("/v2/users/U1/messages")
+    assert payload["msg_type"] == 6
+    assert payload["input_notify"] == {"input_type": 1, "input_second": 30}
+    assert payload["msg_id"] == "m1" and payload["msg_seq"] == 1
+
+
+def test_typing_silent_when_disabled() -> None:
+    client = FakeClient()
+    bot = make_bot(client, show_typing=False)
+    bot._reply_ctx["c2c:U1"] = _fresh_ctx()
+
+    asyncio.run(bot.send_chat_action("c2c:U1"))
+
+    assert client.message_calls == []
+
+
+def test_passive_dead_error_downgrades_to_proactive(monkeypatch, tmp_path) -> None:
+    """40034028（被动回复超限）→ 主动消息重试一次，而不是直接丢话。"""
+    monkeypatch.setattr(qq_module.config, "_HERANDHIM_BASE", tmp_path)
+    client = FlakyClient([{"code": 40034028, "status": 400}])
+    bot = make_bot(client)
+    bot._reply_ctx["c2c:U1"] = _fresh_ctx()
+
+    sent = asyncio.run(bot._send_text("c2c:U1", "别急，我还在"))
+
+    assert sent is True
+    # 重试的那条不再带 msg_id/msg_seq —— 走主动消息通道。
+    final = client.message_calls[-1][1]
+    assert "msg_id" not in final and "msg_seq" not in final
+    assert final["content"] == "别急，我还在"
+
+
+def test_seq_duplicate_bumps_and_retries() -> None:
+    """40054005（消息被去重）→ msg_seq 自增后重试，msg_id 不变。"""
+    client = FlakyClient([{"code": 40054005, "status": 400}])
+    bot = make_bot(client)
+    bot._reply_ctx["c2c:U1"] = _fresh_ctx()
+
+    sent = asyncio.run(bot._send_text("c2c:U1", "重试一次"))
+
+    assert sent is True
+    attempts = [c[2] for c in client.calls if c[1].endswith("/messages")]
+    assert len(attempts) == 2, "撞 seq 后应恰好重试一次"
+    assert attempts[0]["msg_id"] == attempts[1]["msg_id"] == "m1"
+    assert attempts[1]["msg_seq"] > attempts[0]["msg_seq"]
+
+
+def test_error_hint_is_chinese() -> None:
+    err = qq_module.QQApiError(400, {"code": 40054004, "message": "no friend"}, "/x")
+    assert err.hint == "无好友关系，请先添加机器人为好友"
+    assert "无好友关系" in str(err)
+
+    unknown = qq_module.QQApiError(400, {"code": 999999, "message": "?"}, "/x")
+    assert unknown.hint == ""
+
+
+def test_passive_budget_enforced_end_to_end(monkeypatch, tmp_path) -> None:
+    """一条消息的被动回复到第 4 条为止，第 5 条自动降级主动。"""
+    monkeypatch.setattr(qq_module.config, "_HERANDHIM_BASE", tmp_path)
+    client = FakeClient()
+    bot = make_bot(client)
+    bot._reply_ctx["c2c:U1"] = _fresh_ctx()
+
+    async def exercise() -> None:
+        for i in range(5):
+            await bot._send_text("c2c:U1", f"泡{i}")
+
+    asyncio.run(exercise())
+
+    assert len(client.message_calls) == 5
+    seqs = [p.get("msg_seq") for _, p in client.message_calls]
+    assert seqs == [1, 2, 3, 4, None], "第 5 条应走主动消息（无 msg_id/msg_seq）"
+    assert "msg_id" not in client.message_calls[-1][1]
