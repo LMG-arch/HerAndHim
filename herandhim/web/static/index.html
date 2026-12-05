@@ -548,8 +548,8 @@
                 </div>
 
                 <div id="qq-scan-block" class="mt-5 hidden">
-                  <div class="flex flex-col sm:flex-row items-start gap-5">
-                    <div class="bg-white p-3 rounded-xl shrink-0">
+                  <div class="flex flex-col items-start gap-4">
+                    <div id="qq-qr-frame" class="bg-white p-3 rounded-xl shrink-0">
                       <img id="qq-qr-img" alt="QQ 扫码添加机器人" class="w-[180px] h-[180px] block">
                     </div>
                     <div class="flex-1 text-sm text-gray-400 leading-relaxed">
@@ -834,11 +834,13 @@ async function loadQQState() {
 
 async function renderQQQr(refresh) {
   const img = document.getElementById('qq-qr-img');
+  const frame = document.getElementById('qq-qr-frame');
   const errBox = document.getElementById('qq-qr-error');
   const openLink = document.getElementById('qq-open-link');
   if (!img) return;
 
   if (errBox) errBox.classList.add('hidden');
+  if (frame) frame.classList.remove('hidden');
   img.style.opacity = '.35';
 
   try {
@@ -867,6 +869,7 @@ async function renderQQQr(refresh) {
       }
     }
   } catch (e) {
+    if (frame) frame.classList.add('hidden');
     if (errBox) {
       errBox.textContent = e.message || '二维码生成失败';
       errBox.classList.remove('hidden');
