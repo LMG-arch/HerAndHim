@@ -510,33 +510,48 @@ work and do the same thing:
 }
 ```
 
-Platform facts (verified page by page against the bot.qq.com API v2 docs)
-worth knowing before you debug something that is not a bug:
+Platform facts (verified page by page against the bot.qq.com / bot.q.qq.com
+API v2 docs) worth knowing before you debug something that is not a bug:
 
 - **In groups she only hears @mentions** — the platform only pushes
-  `GROUP_AT_MESSAGE_CREATE`.
+  `GROUP_AT_MESSAGE_CREATE`. Enable "接收所有消息" on the bot card to also get
+  `GROUP_MESSAGE_CREATE` (all messages); she still only speaks when @-ed
+  unless `channels.qq.groupListen` is `"all"`.
 - **Passive replies are capped** — 4 replies per inbound message within 60
   minutes in c2c, 5 in groups (50 when the bot administers the group). Longer
   answers are split into several bubbles.
-- **Proactive messages are rate-limited per minute/day, not per month** —
-  bot level: 10/qps verified or 5/qps + 30/qpm unverified (c2c), 60/qpm or
-  30/qpm (groups); per relationship: 20/qpm, 1000/day. This channel budgets
-  18/min + 900/day locally and shares one credit across all bubbles of a
-  single reply, going quiet instead of hammering the API for `40034100`.
-  `"allowProactive": false` turns unprompted messages off entirely.
-  Interactive recall messages (`is_wakeup`) have their own budget: 4 periods
-  within 30 days, one each.
+- **Proactive messages need the user's opt-in** — the "主动消息" switch on the
+  bot profile card (`C2C_MSG_RECEIVE`); closing it (`C2C_MSG_REJECT`) stops
+  both proactive and recall sends. Rate limits are per minute/day, not per
+  month: bot level 10/qps verified or 5/qps + 30/qpm unverified (c2c),
+  60/qpm or 30/qpm (groups); per relationship 20/qpm, 1000/day. This channel
+  budgets 18/min + 900/day locally and shares one credit across all bubbles
+  of a single reply, going quiet instead of hammering the API for
+  `40034100`. `"allowProactive": false` turns unprompted messages off
+  entirely.
+- **Interactive recall** (`is_wakeup`) — after each user message, 4 periods
+  within 30 days (day 0 / 1-3 / 3-7 / 7-30 days of silence), one send each,
+  mutually exclusive with `msg_id` and outside the proactive quota. When the
+  platform refuses a proactive send and the user has been silent ≥1 day, the
+  channel falls back to one recall automatically.
 - **Voice shows as a voice note** — the rich-media doc accepts silk / mp3 /
-  wav / ogg as `file_type=3` and renders a voice bubble. Still off by default
-  (`voiceEnabled: false`); text and images come first.
+  wav / ogg as `file_type=3` and renders a voice bubble. Inbound voice first
+  uses the platform's ASR hint (`asr_refer_text`) and converted WAV
+  (`voice_wav_url`). Still off by default (`voiceEnabled: false`); text and
+  images come first.
 - **Images go through rich media** — upload via `/files`, then send with
   `msg_type=7`; c2c and group uploads are separate channels. Binary upload
-  tops out at 5 MB (selfies and screenshots fit fine); bigger files use
-  chunked upload.
+  tops out at 5 MB; bigger files (up to 200 MB) use the official chunked
+  upload (`upload_prepare` → PUT parts → merge) automatically.
 - **Full message surface** — `msg_type` 0 text, 2 markdown, 6 typing, 7
-  rich media, 8 image-text card; plus inline keyboards, quote replies,
-  recall (within 2 minutes) and **c2c streaming** (`stream_messages`;
-  groups do not support streaming).
+  rich media, 8 image-text card; plus inline keyboards, quote replies
+  (`message_reference` keys off the message's `msg_idx`, not `d.id`; quoted
+  `msg_elements` are folded into the model's context), recall (within 2
+  minutes) and **c2c streaming** (`stream_messages`; groups do not support
+  streaming).
+- **Errors are traceable** — failures carry `trace_id` (logged as-is) and
+  known codes get Chinese hints. Gateway close codes 4914/4915 (removed /
+  banned) stop the reconnect loop instead of retrying forever.
 - **IP allow-list** — if the gateway refuses to connect, add your public IP
   under "开发设置 → IP 白名单" on q.qq.com.
 

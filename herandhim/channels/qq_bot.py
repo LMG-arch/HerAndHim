@@ -3,24 +3,34 @@ QQ 官方机器人（QQ 开放平台）渠道。
 
 与 Telegram 的长轮询不同，QQ 官方机器人走「WebSocket 网关 + REST 接口」这一对：
 
-  * 鉴权：AppID + AppSecret → ``POST https://bots.qq.com/app/getAppAccessToken``
+  * 鉴权：AppID + AppSecret → ``POST https://api.bot.qq.com/app/getAppAccessToken``
     换 ``access_token``（约 2 小时有效，这里按过期时间自动续期）。
   * 收消息：连 ``/gateway`` 返回的 wss 地址，``op=2`` identify（或 ``op=6`` resume）订阅
     ``GROUP_AND_C2C_EVENT`` intent，之后 ``op=0`` 的 dispatch 事件就是消息。
-    两个事件源：``C2C_MESSAGE_CREATE``（单聊）与
-    ``GROUP_AT_MESSAGE_CREATE``（群里 @ 机器人 —— 官方只推送 @ 过的消息，
-    所以群聊天然就是「被叫到才说话」）。
+    消息事件：``C2C_MESSAGE_CREATE``（单聊）、``GROUP_AT_MESSAGE_CREATE``（群里
+    @ 机器人）；开了「接收所有消息」后还有 ``GROUP_MESSAGE_CREATE``（群全量，
+    官方只推送 @ 过的消息时天然就是「被叫到才说话」）。
+    另有推送开关事件 ``C2C_MSG_RECEIVE``/``GROUP_MSG_RECEIVE``（用户开启主动消息
+    推送）与 ``C2C_MSG_REJECT``/``GROUP_MSG_REJECT``（关闭），以及 ``FRIEND_ADD``。
   * 发消息：``POST /v2/users/{user_openid}/messages``（单聊）或
     ``POST /v2/groups/{group_openid}/messages``（群聊）。被动回复必须带上
     收到的 ``msg_id``（或事件的 ``event_id``，二者选一）和自增的 ``msg_seq``；
-    同一个 msg_id 单聊最多回 4 条、群聊 5 条（机器人是群主/管理员时 50 条），
+    同一个 msg_id 单聊最多回 4 条、群聊 5 条（机器人开发者是群主/管理员时 50 条），
     60 分钟内有效；相同 ``msg_id + msg_seq`` 重复发送会失败，所以 seq 自增。
-    不带 msg_id 就是主动消息，受平台频控（未认证 30 条/分，认证 60 条/分）。
+    不带 msg_id 就是主动消息，受平台频控（单关系 20/qpm、1000/天；用户在资料卡
+    开启主动消息推送后才允许主动下发）。互动召回 ``is_wakeup`` 不占主动配额：
+    用户每次主动对话后的 30 天内，4 个周期（当天/1-3 天/3-7 天/7-30 天）各 1 条，
+    与 msg_id/event_id 互斥。接口整体还有 100 QPS 上限。
     ``msg_type``：0=纯文本(content) 2=Markdown 6=输入中(input_notify)
     7=富媒体(media) 8=图文卡片(card)。
   * 图片/语音/文件：先 ``POST /v2/{users|groups}/{openid}/files`` 上传
     （``file_type`` 1=图片 2=视频 3=语音 4=文件），拿回 ``file_info`` 再用
-    ``msg_type=7`` 发送。单聊与群聊的上传通道互相独立。
+    ``msg_type=7`` 发送。单聊与群聊的上传通道互相独立。二进制直传限 5MB；
+    更大的文件走官方推荐的分片上传（``upload_prepare`` → PUT 分片 →
+    ``upload_part_finish`` → /files 合并），硬上限 200MB。
+  * 去重：平台可能重推同一消息，优先用 ``message_scene.ext`` 的 ``msg_idx``
+    判重（没有再退回 msg_id）；``msg_idx`` 也是 ``message_reference`` 引用
+    回复要传的 ID（REFIDX_…），机器人自己的消息则用响应里的 ``ext_info.ref_idx``。
 
 渠道本身只是 I/O：会话（哪个 Agent 服务哪个人）交给共享的 SessionManager，
 所以 session id 约定为 ``qq:c2c:{user_openid}`` / ``qq:group:{group_openid}``。
@@ -74,22 +84,40 @@ PASSIVE_TTL_SEC = 55 * 60
 # 主动消息（无 msg_id）频控 —— 官方 api-v2「发送单聊/群聊消息」页：
 #   Bot 维度（发送方）：单聊 认证 10/qps、未认证 5/qps 且 30/qpm；群聊 认证 60/qpm、未认证 30/qpm
 #   单关系维度（接收方）：20/qpm，每个好友/群 1 天最多 1000 条
-# 互动召回消息（is_wakeup）另有额度：30 天内 4 个周期各 1 条。
+#   前提：用户需在机器人资料卡开启「主动消息」推送（C2C_MSG_RECEIVE 事件），
+#   关闭（C2C_MSG_REJECT）后不能再发；接口整体 100 QPS。
+# 互动召回消息（is_wakeup）另有额度：用户每次主动对话后 30 天内，
+# 4 个周期（当天 / 1-3 天 / 3-7 天 / 7-30 天）各 1 条，与 msg_id/event_id 互斥。
 # 这里按「单关系 20/分钟 + 1000/天」做本地预算，避免硬撞 40034100。
 DEFAULT_PROACTIVE_PER_MINUTE = 18      # 略低于 20/qpm，留余量
 DEFAULT_PROACTIVE_PER_DAY = 900        # 略低于 1000/天
 DEFAULT_WAKEUP_PER_PERIOD = 1          # is_wakeup：每个周期 1 条
-WAKEUP_PERIOD_DAYS = (0, 3, 7, 30)     # 当天 / 1-3 天 / 3-7 天 / 7-30 天
+WAKEUP_PERIOD_DAYS = (0, 3, 7, 30)     # 距上次用户消息：当天 / 1-3 天 / 3-7 天 / 7-30 天
 # Multi-bubble replies are one "message" to the user; charge one credit for
 # bubbles that follow within this window.
 PROACTIVE_BATCH_WINDOW_SEC = 45
 
-# file_data (base64) uploads fail around 5 MB; leave headroom.
-MAX_UPLOAD_BYTES = int(4.5 * 1024 * 1024)
+# 富媒体上传（官方「单聊富媒体上传」页）：
+#   1=图片(png/jpg) 软限 20MB、2=视频(mp4) 软限 30MB、3=语音(silk) 软限 20MB、
+#   4=文件 软限 200MB；超过软限制会降级为文件类型，硬限制一律 200MB。
+#   二进制直传（file_data）≤5MB；更大走分片上传（推荐）或 URL 转存。
+MAX_UPLOAD_BINARY = 5 * 1024 * 1024        # file_data 直传上限（官方 5M）
+MAX_UPLOAD_BYTES = int(4.5 * 1024 * 1024)  # 直传安全水位，留 base64 膨胀余量
+MAX_UPLOAD_HARD = 200 * 1024 * 1024        # 硬限制：再大只能拒
+CHUNK_UPLOAD_THRESHOLD = MAX_UPLOAD_BYTES  # 超过它改走分片上传
+UPLOAD_BLOCK_DEFAULT = 5 * 1024 * 1024     # 分片默认大小（服务端可下发别的值）
+MD5_10M_LEN = 10002432                      # upload_prepare 要前 10MB 的 md5
 
 FILE_TYPE_IMAGE = 1
 FILE_TYPE_AUDIO = 3
 FILE_TYPE_FILE = 4
+
+# input_notify（msg_type=6）：input_type=1，input_second 最长 60s。
+INPUT_NOTIFY_MAX_SEC = 60
+
+# WebSocket 关闭码（官方「错误与调试」页）：4914/4915 时不得再重连。
+FATAL_CLOSE_CODES = {4914, 4915}          # 机器人已下架（仅沙箱）/ 已封禁
+REIDENTIFY_CLOSE_CODES = {4006, 4007}     # session/seq 失效，应重新 identify
 
 _AT_PREFIX_RE = re.compile(r"^\s*(?:@\S+\s+)+")
 _IMAGE_EXT_RE = re.compile(r"\.(?:png|jpe?g|gif|webp|bmp)$", re.IGNORECASE)
@@ -104,16 +132,19 @@ class QQApiError(RuntimeError):
         self.path = path
         # 消息类接口失败返回 err_code；getAppAccessToken 失败返回 code。
         code = None
+        self.trace_id = ""
         if isinstance(body, dict):
             raw = body.get("err_code")
             if raw is None:
                 raw = body.get("code")
             code = raw
+            self.trace_id = str(body.get("trace_id") or "")
         self.code = code if isinstance(code, int) else None
         message = body.get("message") if isinstance(body, dict) else None
         hint = ERROR_HINTS.get(self.code or -1)
         suffix = f"（{hint}）" if hint else ""
-        super().__init__(f"QQ API {status} {path}: {code} {message or body}{suffix}")
+        trace = f" trace_id={self.trace_id}" if self.trace_id else ""
+        super().__init__(f"QQ API {status} {path}: {code} {message or body}{suffix}{trace}")
 
     @property
     def hint(self) -> str:
@@ -191,6 +222,49 @@ ERROR_HINTS: dict[int, str] = {
     40064004: "已超出消息撤回时限（2 分钟）",
     # 流式消息
     40007: "已下发内容前缀不可修改",
+    50001: "服务内部错误，请稍后重试",
+    50002: "频率限制",
+    # 分片上传 / 通用
+    10000: "不支持的操作",
+    10002: "请求头异常",
+    10003: "查询机器人信息异常",
+    10044: "从协议头获取 uin 失败",
+    11004: "生成分享 ARK 失败",
+    11281: "检查管理员失败，可重试一次",
+    11282: "未授予管理员权限，请引导用户授权",
+    # markdown 补充
+    40034010: "模版参数中不能含有 markdown 语法",
+    40034106: "消息不支持该指令类型",
+    40034108: "指令参数长度超限",
+    40034109: "指令参数解析失败",
+    40034124: "markdown 消息参数错误",
+    40034127: "无 markdown 模板权限",
+    40054006: "验证好友关系失败",
+    50041: "markdown 有空值",
+    50046: "非 @ 机器人消息，不允许回复",
+    50055: "无效的 markdown content",
+    50056: "不允许发送 markdown content",
+    50057: "markdown 参数只支持原生语法或模版二选一",
+    # 平台侧消息处理
+    304003: "url 未报备",
+    304004: "无权限使用该 ARK 模板",
+    304018: "机器人没连上 gateway",
+    304019: "@全体成员次数超限（每群每天 1 次）",
+    304022: "推送消息时间受限",
+    304023: "推送消息异步成功，等待人工审核",
+    304024: "回复消息异步成功，等待人工审核",
+    304025: "消息被安全打击",
+    304031: "私信已关闭",
+    304062: "订阅按钮数量达到上限",
+    304064: "订阅消息未授权",
+    340067: "获取机器人信息失败",
+    # 安全打击
+    1100100: "安全打击：消息被限频",
+    1100101: "安全打击：内容涉及敏感",
+    1100102: "安全打击：暂未获得新功能体验资格",
+    1100103: "安全打击",
+    1100104: "安全打击：该群已失效或不存在",
+    1100301: "调用方不是群成员",
     # token
     100001: "获取 token 过于频繁",
     100007: "AppID 无效或机器人状态异常",
@@ -200,6 +274,10 @@ ERROR_HINTS: dict[int, str] = {
 # 被动回复失效（换主动消息重试一次）与 seq 撞车（换 seq 重试一次）两类可恢复错误。
 _PASSIVE_DEAD_CODES = {40034028, 40034024, 40034005, 304103}
 _SEQ_DUP_CODES = {40054005}
+# 201/202 异步成功（等待人工审核）——官方：会返回 error body，但不是失败。
+_ASYNC_OK_CODES = {304023, 304024}
+# 主动消息被拒（无权限/配额尽）时，可尝试换互动召回（is_wakeup）重试一次。
+_PROACTIVE_REFUSED_CODES = {40034105, 22009, 40034100}
 
 
 class _Reconnect(Exception):
@@ -208,6 +286,24 @@ class _Reconnect(Exception):
 
 class _InvalidSession(Exception):
     """Gateway invalidated the session — re-identify from scratch."""
+
+
+class _FatalGateway(Exception):
+    """Gateway said stop for good (bot banned / taken off shelf)."""
+
+
+def close_code_action(code: int | None) -> str:
+    """官方 WebSocket 错误码的处理口径：``"fatal"`` / ``"identify"`` / ``"resume"``。
+
+    4914=机器人已下架（仅沙箱）、4915=已封禁 → 停止重连；
+    4006=无效 session、4007=seq 错误 → 重新 identify；
+    其余（含 4009 连接过期）→ 用 resume 续传。
+    """
+    if code in FATAL_CLOSE_CODES:
+        return "fatal"
+    if code in REIDENTIFY_CLOSE_CODES:
+        return "identify"
+    return "resume"
 
 
 def parse_target(target: str) -> tuple[str, str]:
@@ -298,6 +394,10 @@ class QQBot:
         # Last chat we heard from — the dashboard reads this to show that the
         #扫码 flow actually landed.
         self.last_target: str | None = None
+        # Bot's own openid (READY payload) — used to spot @-bot in full-mode
+        # group messages. Gateway fatal state (banned etc.) lands in last_error.
+        self._bot_openid: str = ""
+        self.last_error: str | None = None
 
     # ── Session ID convention ────────────────────────────────────────────────
 
@@ -410,18 +510,23 @@ class QQBot:
         except Exception:  # pragma: no cover - defensive
             body = {"raw": resp.text}
 
-        # 204 = 成功但无包体（删除类接口）；201/202 = 异步成功。
+        # 204 = 成功但无包体（删除类接口，官方口径 200/204 都算成功）。
         if resp.status_code == 204:
             return {}
         if resp.status_code >= 400:
             raise QQApiError(resp.status_code, body, path)
         # api-call-guide：调用失败时响应体含 err_code（token 接口是 code），
         # 且 token 接口失败仍返回 HTTP 200 —— 必须看 body 判成败。
+        # 例外：201/202 异步成功会带 error body（304023/304024 等待人工审核），
+        # 官方明确「虽然说成功，但会返回 error body」——按成功处理。
         if isinstance(body, dict):
             err = body.get("err_code")
             if err is None:
                 err = body.get("code")
             if isinstance(err, int) and err != 0:
+                if err in _ASYNC_OK_CODES:
+                    logger.info("[QQ] %s 异步成功（%s）— 等待人工审核", path, err)
+                    return body
                 raise QQApiError(resp.status_code, body, path)
         return body if isinstance(body, dict) else {}
 
@@ -456,6 +561,65 @@ class QQBot:
         except (OSError, ValueError):
             return {}
 
+    def _save_budget(self, budget: dict) -> None:
+        try:
+            path = self._budget_path()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(budget, ensure_ascii=False, indent=2), encoding="utf-8")
+        except OSError as exc:  # pragma: no cover - disk trouble is non-fatal
+            logger.warning("[QQ] could not persist proactive budget: %s", exc)
+
+    def _entry(self, budget: dict, target: str) -> dict:
+        entry = budget.get(target)
+        return entry if isinstance(entry, dict) else {}
+
+    def _touch_inbound(self, target: str) -> None:
+        """User talked to us — restart the 互动召回 (is_wakeup) 30-day window.
+
+        官方：召回额度挂在「用户主动对话之后的 30 天」上，4 个周期各 1 条；
+        每次用户来消息就重新起算，所以这里清掉已用周期并记下时间戳。
+        """
+        now = time.time()
+        budget = self._load_budget()
+        entry = dict(self._entry(budget, target))
+        entry["first_seen"] = entry.get("first_seen") or now
+        entry["last_inbound"] = now
+        entry["wakeup"] = []
+        budget[target] = entry
+        self._save_budget(budget)
+
+    def optin_state(self, target: str) -> str:
+        """主动消息推送开关：``"on"`` / ``"off"`` / ``"unknown"``.
+
+        来自 ``C2C_MSG_RECEIVE`` / ``C2C_MSG_REJECT``（群同理）事件；
+        用户在机器人资料卡手动切换。关闭后不再主动打扰。
+        """
+        entry = self._entry(self._load_budget(), str(target))
+        state = str(entry.get("optin") or "")
+        return state if state in ("on", "off") else "unknown"
+
+    def _set_optin(self, target: str, state: str) -> None:
+        budget = self._load_budget()
+        entry = dict(self._entry(budget, target))
+        entry["optin"] = state
+        entry["optin_at"] = time.time()
+        budget[target] = entry
+        self._save_budget(budget)
+
+    def wakeup_used(self, target: str) -> list:
+        """Period indexes of the current 30-day is_wakeup window already spent."""
+        entry = self._entry(self._load_budget(), str(target))
+        used = entry.get("wakeup")
+        return list(used) if isinstance(used, list) else []
+
+    def idle_days(self, target: str) -> float | None:
+        """Days since the user last messaged us (None when unknown)."""
+        entry = self._entry(self._load_budget(), str(target))
+        last = entry.get("last_inbound")
+        if not isinstance(last, (int, float)):
+            return None
+        return max(0.0, (time.time() - float(last)) / 86400.0)
+
     def proactive_used(self, target: str) -> int:
         """How many unsolicited messages this chat has spent today."""
         entry = self._load_budget().get(str(target))
@@ -486,12 +650,21 @@ class QQBot:
           单聊 主动：认证 10/qps、未认证 5/qps 且 30/qpm；
           群聊 主动：认证 60/qpm、未认证 30/qpm；
           单关系（接收方）：20/qpm，每个好友/群 1 天最多 1000 条。
+          前提是用户开了资料卡「主动消息」推送（C2C_MSG_RECEIVE）；
+          明确关掉（C2C_MSG_REJECT）后直接不再下发。
         这里按「单关系 20/分钟 + 1000/天」做本地预算，避免硬撞 40034100。
         Bubbles of the same reply within ``PROACTIVE_BATCH_WINDOW_SEC`` share a
         single credit — the user sees one message, the platform bills one.
         """
         if not self._allow_proactive:
             logger.info("[QQ] unsolicited send skipped (channels.qq.allowProactive=false)")
+            return False
+
+        optin = self.optin_state(target)
+        if optin == "off":
+            logger.info(
+                "[QQ] %s 已关闭主动消息推送（C2C_MSG_REJECT）— 本条丢弃", target,
+            )
             return False
 
         now = time.time()
@@ -506,7 +679,10 @@ class QQBot:
         budget = self._load_budget()
         entry = budget.get(target) if isinstance(budget.get(target), dict) else {}
         if entry.get("day") != day_key:
-            entry = {"day": day_key, "used": 0, "recent": []}
+            # 只重置当日计数 —— first_seen/last_inbound/wakeup/optin 等
+            # 跨日状态必须保留（互动召回窗口靠它们算周期）。
+            entry = dict(entry)
+            entry.update({"day": day_key, "used": 0, "recent": []})
 
         used = int(entry.get("used", 0))
         if used >= self._proactive_per_day:
@@ -530,13 +706,7 @@ class QQBot:
         entry["recent"] = recent[-40:]
         entry["at"] = now
         budget[target] = entry
-        try:
-            path = self._budget_path()
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(budget, ensure_ascii=False, indent=2), encoding="utf-8")
-        except OSError as exc:  # pragma: no cover - disk trouble is non-fatal
-            logger.warning("[QQ] could not persist proactive budget: %s", exc)
-
+        self._save_budget(budget)
         self._proactive_window[target] = now
         logger.info(
             "[QQ] 主动消息 %d/%d 今日 · %d/%d 本分钟 → %s",
@@ -548,18 +718,29 @@ class QQBot:
         """Spend one 互动召回 (``is_wakeup``) credit.
 
         官方：用户主动对话后 30 天内可下发互动召回消息，4 个周期
-        （当天 / 1-3 天 / 3-7 天 / 7-30 天）各 1 条，用 ``is_wakeup`` 声明。
+        （当天 / 1-3 天 / 3-7 天 / 7-30 天，按距上次用户消息计）各 1 条，
+        用 ``is_wakeup`` 声明，与 msg_id/event_id 互斥。用户再来消息时
+        （``_touch_inbound``）30 天窗口重新起算。用户明确关闭推送
+        （C2C_MSG_REJECT）后同样不再召回打扰。
         """
+        if self.optin_state(target) == "off":
+            logger.info("[QQ] %s 已关闭主动消息推送 — 召回也不再发送", target)
+            return False
         now = time.time()
         budget = self._load_budget()
-        entry = budget.get(target) if isinstance(budget.get(target), dict) else {}
+        entry = dict(self._entry(budget, target))
         used = entry.get("wakeup") if isinstance(entry.get("wakeup"), list) else []
 
-        first = entry.get("first_seen")
-        if not first:
+        base = entry.get("last_inbound") or entry.get("first_seen")
+        if not base:
             entry["first_seen"] = now
-            first = now
-        days = (now - float(first)) / 86400.0
+            entry["last_inbound"] = now
+            base = now
+        days = (now - float(base)) / 86400.0
+        if days > WAKEUP_PERIOD_DAYS[-1]:
+            # 距上次对话超过 30 天：召回窗口已关闭。
+            logger.info("[QQ] 召回窗口已过期（%.1f 天 > 30）— %s 本条丢弃", days, target)
+            return False
 
         # 找到当前所处周期（0: 当天, 1: 1-3 天, 2: 3-7 天, 3: 7-30 天）
         period = 0
@@ -572,12 +753,7 @@ class QQBot:
         used.append(period)
         entry["wakeup"] = used
         budget[target] = entry
-        try:
-            path = self._budget_path()
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(budget, ensure_ascii=False, indent=2), encoding="utf-8")
-        except OSError:
-            pass
+        self._save_budget(budget)
         logger.info("[QQ] 召回消息（周期 %d/4）→ %s", period, target)
         return True
 
@@ -654,7 +830,23 @@ class QQBot:
                 except (asyncio.CancelledError, Exception):
                     pass
                 self._ws = None
-                logger.info("[QQ] gateway connection closed")
+                close_code = getattr(ws, "close_code", None)
+                logger.info("[QQ] gateway connection closed (code=%s)", close_code)
+
+            # 官方 WebSocket 错误码口径：4914/4915 不可再连（下架/封禁）；
+            # 4006/4007 是 session/seq 失效，必须重新 identify 而不是 resume。
+            code = close_code if isinstance(close_code, int) else 0
+            action = close_code_action(code)
+            if action == "fatal":
+                raise _FatalGateway(
+                    f"网关闭码 {code}（"
+                    + ("机器人已下架，仅允许连接沙箱" if code == 4914 else "机器人已封禁，需申请解封")
+                    + "）— 停止重连"
+                )
+            if action == "identify":
+                logger.info("[QQ] 闭码 %s — 丢弃会话，重新 identify", code)
+                self._last_seq = None
+                self._ws_session_id = None
 
     async def _heartbeat_loop(self, ws, interval: float) -> None:
         try:
@@ -691,15 +883,18 @@ class QQBot:
             "READY": self._on_ready,
             "C2C_MESSAGE_CREATE": self._on_c2c_message,
             "GROUP_AT_MESSAGE_CREATE": self._on_group_message,
+            "GROUP_MESSAGE_CREATE": self._on_group_message_full,
             "FRIEND_ADD": self._on_friend_add,
+            "C2C_MSG_RECEIVE": self._on_c2c_msg_receive,
+            "C2C_MSG_REJECT": self._on_c2c_msg_reject,
+            "GROUP_MSG_RECEIVE": self._on_group_msg_receive,
+            "GROUP_MSG_REJECT": self._on_group_msg_reject,
         }.get(event or "")
         if handler is None:
             return
         # Slow handlers (LLM calls) must never block the gateway reader.
         if handler is self._on_ready:
             task = asyncio.create_task(handler(data))
-        elif handler is self._on_friend_add:
-            task = asyncio.create_task(handler(data, event_id))
         else:
             task = asyncio.create_task(handler(data, event_id))
         self._task_set.add(task)
@@ -708,8 +903,41 @@ class QQBot:
     async def _on_ready(self, data: dict) -> None:
         self._ws_session_id = data.get("session_id")
         user = data.get("user") or {}
+        self._bot_openid = str(user.get("id") or "")
         logger.info("[QQ] ready as bot %s (session %s)",
                     user.get("username") or self._app_id, self._ws_session_id)
+
+    @staticmethod
+    def _scene_ext(data: dict) -> dict:
+        """Parse ``message_scene.ext`` (``["k=v", …]``) into a dict.
+
+        里面有 ``msg_idx``（本条消息索引，引用回复/去重用）、``ref_msg_idx``
+        （被引用消息索引）与 ``auth_token``。
+        """
+        out: dict[str, str] = {}
+        scene = data.get("message_scene") if isinstance(data.get("message_scene"), dict) else {}
+        for item in (scene.get("ext") or []):
+            if not isinstance(item, str) or "=" not in item:
+                continue
+            key, _, value = item.partition("=")
+            out[key.strip()] = value.strip()
+        return out
+
+    @staticmethod
+    def _quote_text(data: dict) -> str:
+        """Quoted message text for ``message_type=103``（引用消息）.
+
+        引用消息的 ``content`` 可能只是空格，被引用的内容在 ``msg_elements``
+        里 —— 丢了它模型就看不到用户在回什么，所以单独抽出来。
+        """
+        parts: list[str] = []
+        for el in data.get("msg_elements") or []:
+            if not isinstance(el, dict):
+                continue
+            text = str(el.get("content") or "").strip()
+            if text:
+                parts.append(text)
+        return "\n".join(parts)[:800]
 
     async def _on_c2c_message(self, data: dict, event_id: str = "") -> None:
         author = data.get("author") or {}
@@ -722,31 +950,73 @@ class QQBot:
             user_id=user_id,
             content=data.get("content") or "",
             attachments=data.get("attachments") or [],
+            msg_idx=self._scene_ext(data).get("msg_idx", ""),
+            quoted=self._quote_text(data),
         )
 
     async def _on_group_message(self, data: dict, event_id: str = "") -> None:
+        await self._handle_group(data, event_id, directed=True)
+
+    async def _on_group_message_full(self, data: dict, event_id: str = "") -> None:
+        """``GROUP_MESSAGE_CREATE`` —— 群「接收所有消息」全量模式。
+
+        只有开了全量推送才会来。默认仍只在 @ 机器人时开口
+        （``channels.qq.groupListen=mention``）；设为 ``all`` 则每条都接。
+        """
+        directed = self._is_directed_at_bot(data)
+        listen = (config.get_str("channels", "qq", "groupListen", default="mention") or "").strip().lower()
+        if not directed and listen != "all":
+            logger.debug("[QQ] GROUP_MESSAGE_CREATE 未 @ 机器人 — 忽略（groupListen=mention）")
+            return
+        await self._handle_group(data, event_id, directed=directed)
+
+    def _is_directed_at_bot(self, data: dict) -> bool:
+        """True when this full-mode group message is aimed at the bot."""
+        for m in data.get("mentions") or []:
+            if isinstance(m, dict) and m.get("is_you"):
+                return True
+        content = str(data.get("content") or "")
+        if self._bot_openid and f"<@{self._bot_openid}>" in content:
+            return True
+        return False
+
+    async def _handle_group(self, data: dict, event_id: str, *, directed: bool) -> None:
         group_id = data.get("group_openid") or ""
         author = data.get("author") or {}
         user_id = author.get("member_openid") or author.get("id") or ""
+        content = data.get("content") or ""
+        # 全量模式里 @ 某人会被替换为 <@member_openid>、@全体为 <@all>，
+        # 这些标记对模型没有意义，剥掉。
+        content = re.sub(r"<@[^>]+>", "", content)
         await self._handle_message(
             scene="group",
             target=f"group:{group_id}",
             msg_id=data.get("id") or "",
             event_id=event_id,
             user_id=user_id,
-            content=data.get("content") or "",
+            content=content,
             attachments=data.get("attachments") or [],
+            msg_idx=self._scene_ext(data).get("msg_idx", ""),
+            quoted=self._quote_text(data),
+            directed=directed,
         )
 
     async def _on_friend_add(self, data: dict, event_id: str = "") -> None:
-        """FRIEND_ADD —— 用 event_id 被动回复一句欢迎（官方支持的事件回复）。"""
-        user_id = ""
-        if isinstance(data, dict):
-            author = data.get("author") or data.get("user") or {}
-            if isinstance(author, dict):
-                user_id = author.get("user_openid") or author.get("id") or ""
-            user_id = user_id or data.get("user_openid") or data.get("id") or ""
-        if not user_id or not self._is_allowed(str(user_id)):
+        """FRIEND_ADD —— 用 event_id 被动回复一句欢迎（官方支持的事件回复）。
+
+        官方事件体是 ``{"openid": …, "scene": …, "scene_param": …}``
+        （不是消息事件那种 author.user_openid 结构）。
+        """
+        if not isinstance(data, dict):
+            return
+        user_id = str(
+            data.get("openid")
+            or data.get("user_openid")
+            or (data.get("author") or {}).get("user_openid", "")
+            or (data.get("user") or {}).get("id", "")
+            or ""
+        )
+        if not user_id or not self._is_allowed(user_id):
             return
         target = f"c2c:{user_id}"
         await self._maybe_save_target(target)
@@ -760,19 +1030,74 @@ class QQBot:
                     "指令：/reset 重开对话 · /status 会话信息 · /compact 压缩上下文",
         )
 
+    async def _on_c2c_msg_receive(self, data: dict, event_id: str = "") -> None:
+        await self._on_push_switch(data, event_id, on=True, scene="c2c")
+
+    async def _on_c2c_msg_reject(self, data: dict, event_id: str = "") -> None:
+        await self._on_push_switch(data, event_id, on=False, scene="c2c")
+
+    async def _on_group_msg_receive(self, data: dict, event_id: str = "") -> None:
+        await self._on_push_switch(data, event_id, on=True, scene="group")
+
+    async def _on_group_msg_reject(self, data: dict, event_id: str = "") -> None:
+        await self._on_push_switch(data, event_id, on=False, scene="group")
+
+    async def _on_push_switch(
+        self, data: dict, event_id: str, *, on: bool, scene: str,
+    ) -> None:
+        """推送开关事件：用户在资料卡开/关「主动消息」。
+
+        ``C2C_MSG_RECEIVE``/``C2C_MSG_REJECT`` 体是 ``{openid, timestamp}``；
+        ``GROUP_MSG_RECEIVE``/``GROUP_MSG_REJECT`` 是 ``{group_openid,
+        op_member_openid, timestamp}``。RECEIVE 后才允许主动下发（C2C 场景
+        还能用 event_id 回一句确认）；REJECT 后主动消息直接停。
+        """
+        if not isinstance(data, dict):
+            return
+        if scene == "group":
+            group_id = str(data.get("group_openid") or "")
+            if not group_id:
+                return
+            target = f"group:{group_id}"
+        else:
+            user_id = str(data.get("openid") or data.get("user_openid") or "")
+            if not user_id:
+                return
+            target = f"c2c:{user_id}"
+            if not self._is_allowed(user_id):
+                return
+
+        self._set_optin(target, "on" if on else "off")
+        logger.info("[QQ] 主动消息推送开关 → %s（%s）", "on" if on else "off", target)
+        await self._maybe_save_target(target)
+        if on and scene == "c2c" and event_id:
+            self._reply_ctx[target] = {
+                "msg_id": "", "event_id": event_id, "seq": 0,
+                "replies": 0, "limit": self._passive_limit_c2c, "ts": time.time(),
+            }
+            await self._send_text(
+                target, "收到～主动消息推送已开启，我会时不时来找你聊天的。",
+            )
+
     # ── Inbound message handling ─────────────────────────────────────────────
 
-    def _seen(self, msg_id: str) -> bool:
-        """True if this msg_id was already processed (platform may re-push)."""
-        if not msg_id:
+    def _seen(self, *keys: str) -> bool:
+        """True if this message was already processed (platform may re-push).
+
+        官方：相同消息可能重推，优先用 ``message_scene.ext`` 的 ``msg_idx``
+        判重（没有 msg_idx 再退回 msg_id）——两个 key 任一见过就算重复。
+        """
+        keys = [k for k in keys if k]
+        if not keys:
             return False
         now = time.monotonic()
         for key, ts in list(self._seen_ids.items()):
             if now - ts > 3600:
                 del self._seen_ids[key]
-        if msg_id in self._seen_ids:
+        if any(k in self._seen_ids for k in keys):
             return True
-        self._seen_ids[msg_id] = now
+        for k in keys:
+            self._seen_ids[k] = now
         return False
 
     async def _handle_message(
@@ -785,9 +1110,12 @@ class QQBot:
         content: str,
         attachments: list[dict],
         event_id: str = "",
+        msg_idx: str = "",
+        quoted: str = "",
+        directed: bool = True,
     ) -> None:
-        if self._seen(msg_id):
-            logger.debug("[QQ] duplicate msg_id %s ignored", msg_id)
+        if self._seen(msg_idx, msg_id):
+            logger.debug("[QQ] duplicate message %s/%s ignored", msg_idx or "-", msg_id or "-")
             return
 
         if not self._is_allowed(user_id):
@@ -795,6 +1123,7 @@ class QQBot:
             return
 
         await self._maybe_save_target(target)
+        self._touch_inbound(target)
 
         # Everything we send from here on may use the passive credit attached
         # to this msg_id (and no proactive quota). Budget: 单聊 4 条 / 群聊 5 条
@@ -802,6 +1131,7 @@ class QQBot:
         self._reply_ctx[target] = {
             "msg_id": msg_id,
             "event_id": event_id,
+            "msg_idx": msg_idx,
             "seq": 0,
             "replies": 0,
             "limit": (self._passive_limit_group if scene == "group"
@@ -821,9 +1151,20 @@ class QQBot:
                 if part:
                     images.append(part)
             elif ctype.startswith("audio") or "voice" in ctype or "silk" in ctype:
-                transcript = await self._transcribe(url, ctype)
+                # 官方附件结构：voice_wav_url 是平台转好的 WAV，asr_refer_text
+                # 是平台 ASR 参考结果 —— 都比我们自己啃 SILK 靠谱，优先用。
+                asr = str(att.get("asr_refer_text") or "").strip()
+                if asr:
+                    transcript = asr
+                else:
+                    wav_url = att.get("voice_wav_url") or ""
+                    transcript = await self._transcribe(wav_url or url, "audio/wav" if wav_url else ctype)
         if transcript:
             text = transcript
+
+        if quoted:
+            note = f"（引用消息：{quoted}）"
+            text = f"{note}\n{text}" if text else note
 
         if not text and not images:
             return
@@ -1045,11 +1386,15 @@ class QQBot:
         prefix = "/v2/groups" if scene == "group" else "/v2/users"
         return f"{prefix}/{openid}/files"
 
-    async def send_message(self, chat_id: Any, text: str) -> None:
-        """Send text to a chat (used by cron / proactive / selfie schedulers)."""
+    async def send_message(self, chat_id: Any, text: str, *, wakeup: bool = False) -> None:
+        """Send text to a chat (used by cron / proactive / selfie schedulers).
+
+        ``wakeup=True`` 时按官方「互动召回」（``is_wakeup``）下发：不占主动
+        配额，但 30 天内 4 个周期各 1 条，且与 msg_id/event_id 互斥。
+        """
         target = self._normalize_target(chat_id)
         for chunk in split_message(text or "", self._text_limit):
-            await self._send_text(target, chunk)
+            await self._send_text(target, chunk, wakeup=wakeup)
 
     async def send_chat_action(self, chat_id: Any, action: str = "typing") -> None:
         """Show “对方正在输入…” via ``msg_type=6 input_notify``（官方文档）.
@@ -1064,7 +1409,8 @@ class QQBot:
         notify = self._next_notify_seq(target)
         body: dict[str, Any] = {
             "msg_type": 6,
-            "input_notify": {"input_type": 1, "input_second": 30},
+            # input_type=1；input_second 官方上限 60s。
+            "input_notify": {"input_type": 1, "input_second": min(30, INPUT_NOTIFY_MAX_SEC)},
         }
         if notify:
             field, value, seq = notify
@@ -1085,21 +1431,54 @@ class QQBot:
         body[field], body["msg_seq"] = value, seq
         return True
 
-    async def _send_text(self, target: str, text: str) -> bool:
-        return await self._send_body(target, {"msg_type": 0, "content": text})
+    def _charge_wakeup(self, target: str) -> bool:
+        """Spend one is_wakeup credit (bubbles in one burst share the credit)."""
+        now = time.time()
+        last = self._proactive_window.get(target, 0.0)
+        if now - last <= PROACTIVE_BATCH_WINDOW_SEC:
+            self._proactive_window[target] = now
+            return True
+        if not self._take_wakeup(target):
+            return False
+        self._proactive_window[target] = now
+        return True
 
-    async def _send_body(self, target: str, body: dict[str, Any]) -> bool:
-        """POST one message body, degrading passive → proactive as needed.
+    def _can_wakeup_fallback(self, target: str) -> bool:
+        """互动召回只在用户沉默 ≥1 天时才拿来回填主动被拒的场景。"""
+        idle = self.idle_days(target)
+        return idle is not None and idle >= 1.0
+
+    async def _send_text(self, target: str, text: str, *, wakeup: bool = False) -> bool:
+        return await self._send_body(target, {"msg_type": 0, "content": text}, wakeup=wakeup)
+
+    async def _send_body(
+        self, target: str, body: dict[str, Any], *, wakeup: bool = False,
+    ) -> bool:
+        """POST one message body, degrading passive → proactive → 召回 as needed.
 
         Recovery rules follow the official error table:
           * 被动回复失效（40034028/40034024/40034005/304103）→ 换主动消息重试一次；
           * msg_seq 撞车（40054005）→ 自增 seq 重试一次；
+          * 主动被拒（40034105/22009/40034100）→ 用户沉默 ≥1 天时换互动召回
+            （is_wakeup）重试一次 —— is_wakeup 与 msg_id/event_id 互斥；
           * 其余错误只记录中文原因，不再硬撞。
         """
-        used_passive = self._stamp_passive(body, target)
-        if not used_passive:
-            if not self._take_proactive(target):
+        if wakeup:
+            if not self._charge_wakeup(target):
                 return False
+            body["is_wakeup"] = True
+            body.pop("msg_id", None)
+            body.pop("event_id", None)
+            body.pop("msg_seq", None)
+            used_passive = False
+        else:
+            body.pop("is_wakeup", None)
+            used_passive = self._stamp_passive(body, target)
+            if not used_passive:
+                if not self._take_proactive(target):
+                    if not (self._can_wakeup_fallback(target) and self._charge_wakeup(target)):
+                        return False
+                    body["is_wakeup"] = True
 
         for attempt in (1, 2):
             try:
@@ -1122,9 +1501,21 @@ class QQBot:
                     body.pop("msg_id", None)
                     body.pop("event_id", None)
                     body.pop("msg_seq", None)
-                    if not self._take_proactive(target):
-                        return False
-                    continue
+                    if self._take_proactive(target):
+                        continue
+                    if self._can_wakeup_fallback(target) and self._charge_wakeup(target):
+                        body["is_wakeup"] = True
+                        continue
+                    return False
+                if (code in _PROACTIVE_REFUSED_CODES and attempt == 1
+                        and not used_passive and not body.get("is_wakeup")):
+                    logger.info(
+                        "[QQ] 主动消息被拒（%s）— 尝试互动召回（is_wakeup）", exc.hint or code,
+                    )
+                    if self._can_wakeup_fallback(target) and self._charge_wakeup(target):
+                        body["is_wakeup"] = True
+                        continue
+                    return False
                 if code == 22009:
                     logger.warning("[QQ] 主动消息配额已用尽（22009），本条不再发送")
                 else:
@@ -1135,22 +1526,134 @@ class QQBot:
                 return False
         return False
 
+    def _upload_ops_path(self, target: str, op: str) -> str:
+        scene, openid = parse_target(target)
+        if not openid:
+            raise ValueError(f"empty QQ openid in target {target!r}")
+        prefix = "/v2/groups" if scene == "group" else "/v2/users"
+        return f"{prefix}/{openid}/{op}"
+
     async def _upload(self, target: str, data: bytes, filename: str, file_type: int) -> str | None:
-        """Upload bytes as rich media and return the ``file_info`` handle."""
-        if len(data) > MAX_UPLOAD_BYTES:
+        """Upload bytes as rich media and return the ``file_info`` handle.
+
+        官方「富媒体上传」页：二进制直传（file_data）≤5MB；更大的文件走
+        推荐的分片上传（upload_prepare → PUT 分片 → upload_part_finish →
+        /files 合并）。硬上限 200MB。file_info 有 ttl，取到就立刻发出去。
+        """
+        size = len(data)
+        if size > MAX_UPLOAD_HARD:
             logger.warning(
-                "[QQ] %s is %.1f MB — the base64 upload path tops out around 4.5 MB",
-                filename, len(data) / 1024 / 1024,
+                "[QQ] %s 是 %.1f MB，超过 200MB 硬限制 — 丢弃", filename, size / 1024 / 1024,
             )
             return None
-        payload = {
+        if size <= CHUNK_UPLOAD_THRESHOLD:
+            payload = {
+                "file_type": file_type,
+                "file_name": filename,
+                "file_data": base64.b64encode(data).decode(),
+                "srv_send_msg": False,
+            }
+            body = await self._api("POST", self._files_path(target), payload)
+            return body.get("file_info")
+        return await self._upload_chunked(target, data, filename, file_type)
+
+    async def _upload_chunked(
+        self, target: str, data: bytes, filename: str, file_type: int,
+    ) -> str | None:
+        """官方分片上传（>5MB 文件的推荐路径）。"""
+        import hashlib
+
+        md5_full = hashlib.md5(data).hexdigest()
+        sha1_full = hashlib.sha1(data).hexdigest()
+        md5_10m = hashlib.md5(data[:MD5_10M_LEN]).hexdigest()
+        try:
+            prep = await self._api("POST", self._upload_ops_path(target, "upload_prepare"), {
+                "file_type": file_type,
+                "file_size": str(len(data)),
+                "file_name": filename,
+                "md5": md5_full,
+                "sha1": sha1_full,
+                "md5_10m": md5_10m,
+            })
+        except QQApiError as exc:
+            logger.warning("[QQ] 分片预上传失败: %s", exc)
+            return None
+
+        upload_id = str(prep.get("upload_id") or "")
+        if not upload_id:
+            logger.warning("[QQ] upload_prepare 未返回 upload_id: %s", prep)
+            return None
+        try:
+            default_block = int(prep.get("block_size") or UPLOAD_BLOCK_DEFAULT)
+        except (TypeError, ValueError):
+            default_block = UPLOAD_BLOCK_DEFAULT
+        parts = [p for p in (prep.get("parts") or []) if isinstance(p, dict)]
+        if not parts:
+            logger.warning("[QQ] upload_prepare 未返回分片列表")
+            return None
+        cfg = prep.get("upload_config") if isinstance(prep.get("upload_config"), dict) else {}
+        try:
+            retry_delay = max(0.1, float(cfg.get("retry_delay") or 1))
+        except (TypeError, ValueError):
+            retry_delay = 1.0
+
+        client = await self._http()
+        offset = 0
+        for part in parts:
+            try:
+                psize = int(part.get("block_size") or default_block)
+            except (TypeError, ValueError):
+                psize = default_block
+            index = int(part.get("index", 0))
+            chunk = data[offset:offset + psize]
+            offset += psize
+            url = str(part.get("presigned_url") or "")
+            if not url or not chunk:
+                logger.warning("[QQ] 分片 %d 缺少预签名 URL 或数据为空", index)
+                return None
+
+            # 预签名 URL 直传（无 QQ 鉴权头），按 upload_config 的重试口径。
+            uploaded = False
+            for attempt in range(3):
+                try:
+                    resp = await client.put(url, content=chunk)
+                    if resp.status_code < 400:
+                        uploaded = True
+                        break
+                    logger.warning(
+                        "[QQ] 分片 %d PUT 失败（HTTP %s，第 %d 次）",
+                        index, resp.status_code, attempt + 1,
+                    )
+                except Exception as exc:  # pragma: no cover - network noise
+                    logger.warning("[QQ] 分片 %d PUT 异常: %s", index, exc)
+                await asyncio.sleep(retry_delay)
+            if not uploaded:
+                return None
+
+            try:
+                await self._api("POST", self._upload_ops_path(target, "upload_part_finish"), {
+                    "upload_id": upload_id,
+                    "part_index": index,
+                    "block_size": str(psize),
+                    "md5": hashlib.md5(chunk).hexdigest(),
+                })
+            except QQApiError as exc:
+                logger.warning("[QQ] 分片 %d 完成确认失败: %s", index, exc)
+                return None
+
+        body = await self._api("POST", self._files_path(target), {
             "file_type": file_type,
             "file_name": filename,
-            "file_data": base64.b64encode(data).decode(),
+            "upload_id": upload_id,
             "srv_send_msg": False,
-        }
-        body = await self._api("POST", self._files_path(target), payload)
-        return body.get("file_info")
+        })
+        file_info = body.get("file_info")
+        if file_info:
+            logger.info(
+                "[QQ] 分片上传完成 %s（%.1f MB，%d 片）",
+                filename, len(data) / 1024 / 1024, len(parts),
+            )
+        return file_info
 
     async def _send_media(self, target: str, file_info: str) -> bool:
         body: dict[str, Any] = {"msg_type": 7, "media": {"file_info": file_info}}
@@ -1218,6 +1721,9 @@ class QQBot:
 
         官方 markdown 页：单聊/群聊自定义 Markdown 已对所有机器人开放，
         无需模板。``content`` 传 markdown 文本；``keyboard`` 可带内嵌按钮。
+        ``reply_to`` 是引用回复 —— 传**被引用消息的 msg_idx**（消息事件
+        ``message_scene.ext`` 里的 ``REFIDX_…``；机器人自己的消息用发送响应
+        的 ``ext_info.ref_idx``），不是 d.id。
         """
         target = self._normalize_target(chat_id)
         body: dict[str, Any] = {"msg_type": 2, "markdown": {"content": markdown}}
@@ -1291,7 +1797,10 @@ class QQBot:
 
         官方：``POST /v2/users/{openid}/stream_messages``，每个分片用相同
         ``stream_msg_id``，``index`` 从 0 递增；``input_state`` 1=生成中、10=结束。
-        群聊不支持流式（官方群消息页注明），本方法仅对 ``c2c:`` 目标生效。
+        ``input_mode=replace`` 时 ``content_raw`` 必须是**全量正文**且保持已
+        下发前缀不变（改前缀会报 40007）。群聊不支持流式（官方群消息页注明），
+        本方法仅对 ``c2c:`` 目标生效。接口 50 QPS；``is_wakeup`` 时可不校验
+        msg_id/event_id 有效期。
         """
         scene, openid = parse_target(target)
         if scene != "c2c":
@@ -1348,7 +1857,8 @@ class QQBot:
     async def recall(self, target: str, message_id: str) -> bool:
         """Recall a bot message (2 分钟内有效).
 
-        ``DELETE /v2/users/{openid}/messages/{message_id}``；成功返回 204 无包体。
+        ``DELETE /v2/users/{openid}/messages/{message_id}``；官方口径成功返回
+        HTTP 200 无包体（删除类接口 204 也算成功）。
         """
         scene, openid = parse_target(target)
         prefix = "/v2/groups" if scene == "group" else "/v2/users"
@@ -1411,6 +1921,10 @@ class QQBot:
                 backoff = 2.0
             except asyncio.CancelledError:
                 raise
+            except _FatalGateway as exc:
+                self.last_error = str(exc)
+                logger.error("[QQ] %s", exc)
+                break
             except (_Reconnect, _InvalidSession) as exc:
                 logger.info("[QQ] %s — reconnecting", type(exc).__name__)
             except Exception as exc:

@@ -93,11 +93,20 @@ async def ensure_share_url(bot: Any, app_id: str, *, refresh: bool = False) -> s
 def proactive_snapshot(bot: Any, target: str | None) -> dict:
     """Unsolicited-message budget (per day), as the dashboard shows it.
 
-    官方频控：单关系 20/qpm、1000/天 —— 面板展示「今日已用/上限」。
+    官方频控：单关系 20/qpm、1000/天 —— 面板展示「今日已用/上限」；
+    另附互动召回（is_wakeup）余量（30 天 4 周期）与推送开关状态。
     """
+    optin = "unknown"
+    wakeup_used: list = []
     if bot is not None:
         limit = int(getattr(bot, "_proactive_per_day", 0) or 0)
         used = bot.proactive_used(target) if target else 0
+        if target:
+            try:
+                optin = bot.optin_state(target)
+                wakeup_used = bot.wakeup_used(target)
+            except Exception:  # pragma: no cover - defensive
+                pass
     else:
         from .. import config
 
@@ -109,7 +118,14 @@ def proactive_snapshot(bot: Any, target: str | None) -> dict:
         except (TypeError, ValueError):
             limit = 900
         used = 0
-    return {"limit": limit, "used": used, "remaining": max(0, limit - used)}
+    return {
+        "limit": limit,
+        "used": used,
+        "remaining": max(0, limit - used),
+        "optin": optin,
+        "wakeupUsed": len(wakeup_used),
+        "wakeupRemaining": max(0, 4 - len(wakeup_used)),
+    }
 
 
 def qq_bot_from(bots: list) -> Any | None:
@@ -137,5 +153,6 @@ def build_state(bot: Any, *, app_id: str, chat_id: str, has_credentials: bool,
         "fallbackUrl": None if share_url else CONSOLE_SANDBOX_URL,
         "voiceEnabled": voice_enabled,
         "proactive": proactive_snapshot(bot, target or None),
+        "gatewayError": (getattr(bot, "last_error", None) if running else None),
         "error": error,
     }

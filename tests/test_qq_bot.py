@@ -765,3 +765,330 @@ def test_voice_accepts_mp3_magic() -> None:
     assert uploads, "mp3 音频应上传为 file_type=3"
     assert uploads[0][2]["file_type"] == 3
     assert uploads[0][2]["file_name"] == "voice.mp3"
+
+
+# ── 全量文档比对补充（2026-12）────────────────────────────────────────────────
+# 覆盖逐页核对 api-v2 文档后发现的缺口：msg_idx 判重、引用消息、平台 ASR、
+# 群全量模式、推送开关事件、互动召回 is_wakeup、分片上传、异步审核成功、
+# 网关闭码分类。
+
+
+class ChunkFakeClient(FakeClient):
+    """Fake client that also answers 分片上传 (prepare / PUT / part_finish)."""
+
+    def __init__(self, **kw) -> None:
+        super().__init__(**kw)
+        self.put_calls: list[tuple[str, bytes]] = []
+        self.prepare_calls: list[dict] = []
+        self.finish_calls: list[dict] = []
+
+    async def put(self, url: str, content: bytes = b"", **kw) -> FakeResponse:
+        self.put_calls.append((url, bytes(content)))
+        return FakeResponse(200, {})
+
+    async def request(self, method: str, url: str, json: dict | None = None, **kw) -> FakeResponse:
+        if url.endswith("/upload_prepare"):
+            self.prepare_calls.append(json or {})
+            return FakeResponse(200, {
+                "upload_id": "UP-1",
+                "block_size": "4",
+                "parts": [
+                    {"index": 0, "presigned_url": "https://cos.invalid/p0", "block_size": "4"},
+                    {"index": 1, "presigned_url": "https://cos.invalid/p1", "block_size": "4"},
+                    {"index": 2, "presigned_url": "https://cos.invalid/p2", "block_size": "4"},
+                ],
+                "upload_config": {"concurrency": 1, "retry_timeout": 300, "retry_delay": 0.01},
+            })
+        if url.endswith("/upload_part_finish"):
+            self.finish_calls.append(json or {})
+            self.calls.append((method, url, json))
+            return FakeResponse(200, {})
+        return await super().request(method, url, json=json, **kw)
+
+
+class RefusingClient(FakeClient):
+    """平台拒主动消息（40034105 无权限）——is_wakeup 不受影响。"""
+
+    async def request(self, method: str, url: str, json: dict | None = None, **kw) -> FakeResponse:
+        self.calls.append((method, url, json))
+        if url.endswith("/messages") and not (json or {}).get("is_wakeup"):
+            return FakeResponse(200, {"err_code": 40034105, "message": "无权限"})
+        if url.endswith("/files"):
+            return FakeResponse(200, {"file_info": self.file_info})
+        self.message_calls.append((url, json or {}))
+        return FakeResponse(200, {"id": "MSG-1"})
+
+
+class ReviewClient(FakeClient):
+    async def request(self, method: str, url: str, json: dict | None = None, **kw) -> FakeResponse:
+        self.calls.append((method, url, json))
+        return FakeResponse(201, {"err_code": 304023, "message": "等待人工审核"})
+
+
+def test_close_code_action_matches_official_table() -> None:
+    from herandhim.channels.qq_bot import close_code_action
+
+    assert close_code_action(4914) == "fatal"      # 机器人已下架（仅沙箱）
+    assert close_code_action(4915) == "fatal"      # 机器人已封禁
+    assert close_code_action(4006) == "identify"   # 无效 session id
+    assert close_code_action(4007) == "identify"   # seq 错误
+    assert close_code_action(4009) == "resume"     # 连接过期，可 resume
+    assert close_code_action(4008) == "resume"
+    assert close_code_action(None) == "resume"
+
+
+def test_dedup_prefers_msg_idx_then_msg_id() -> None:
+    bot = make_bot()
+    # 平台可能重推：msg_idx 相同就算重复，哪怕 msg_id 不同。
+    assert bot._seen("IDX-1", "MSG-1") is False
+    assert bot._seen("IDX-1", "MSG-2") is True
+    # 没有 msg_idx 时退回 msg_id。
+    assert bot._seen("", "MSG-1") is True
+    assert bot._seen("IDX-2", "MSG-3") is False
+
+
+def test_scene_ext_parses_key_values() -> None:
+    ext = qq_module.QQBot._scene_ext({
+        "message_scene": {"source": "default", "ext": [
+            "msg_idx=REFIDX_xxx==", "ref_msg_idx=REFIDX_yyy==", "auth_token=tok",
+        ]},
+    })
+    assert ext["msg_idx"] == "REFIDX_xxx=="
+    assert ext["ref_msg_idx"] == "REFIDX_yyy=="
+    assert ext["auth_token"] == "tok"
+
+
+def test_quote_message_folds_msg_elements_into_context() -> None:
+    client = FakeClient()
+    agent = FakeAgent()
+    bot = make_bot(client=client, session_manager=FakeSessionManager(agent))
+
+    asyncio.run(bot._on_c2c_message({
+        "id": "MSG-Q1",
+        "author": {"user_openid": "UQ"},
+        "content": "这个建议很有帮助",
+        "message_type": 103,
+        "msg_elements": [{"msg_idx": "REFIDX_a==", "content": "每天坚持阅读半小时"}],
+        "message_scene": {"ext": ["msg_idx=REFIDX_b==", "ref_msg_idx=REFIDX_a=="]},
+    }, "EV-Q1"))
+
+    assert agent.calls, "引用消息不应被丢弃"
+    text = agent.calls[0]
+    assert "这个建议很有帮助" in text
+    assert "每天坚持阅读半小时" in text
+    assert "引用消息" in text
+
+
+def test_quote_only_message_is_not_dropped() -> None:
+    client = FakeClient()
+    agent = FakeAgent()
+    bot = make_bot(client=client, session_manager=FakeSessionManager(agent))
+
+    asyncio.run(bot._on_c2c_message({
+        "id": "MSG-Q2",
+        "author": {"user_openid": "UQ"},
+        "content": " ",
+        "message_type": 103,
+        "msg_elements": [{"content": "=== 消息 1 ===\n[消息内容] 今天的学习计划"}],
+    }, "EV-Q2"))
+
+    assert agent.calls, "纯引用消息（content 为空）也必须进模型"
+    assert "今天的学习计划" in agent.calls[0]
+
+
+def test_voice_attachment_prefers_platform_asr() -> None:
+    client = FakeClient()
+    agent = FakeAgent()
+    bot = make_bot(client=client, session_manager=FakeSessionManager(agent))
+
+    asyncio.run(bot._on_c2c_message({
+        "id": "MSG-V1",
+        "author": {"user_openid": "UV"},
+        "content": "",
+        "attachments": [{
+            "content_type": "voice",
+            "url": "https://multimedia.invalid/silk",
+            "voice_wav_url": "https://multimedia.invalid/voice.wav",
+            "asr_refer_text": " 今天天气真好 ",
+        }],
+    }, "EV-V1"))
+
+    assert agent.calls == ["今天天气真好"], f"ASR 参考结果应直接作为正文: {agent.calls}"
+    gets = [c for c in client.calls if c[0] == "GET"]
+    assert not gets, "有 asr_refer_text 时不该再下载音频"
+
+
+def test_group_full_mode_respects_group_listen() -> None:
+    client = FakeClient()
+    agent = FakeAgent()
+    bot = make_bot(client=client, session_manager=FakeSessionManager(agent))
+    bot._bot_openid = "BOTID"
+
+    # 默认 mention：未 @ 机器人不接。
+    asyncio.run(bot._on_group_message_full({
+        "id": "MSG-G1",
+        "author": {"member_openid": "M1"},
+        "group_openid": "G1",
+        "content": "大家好",
+    }, "EV-G1"))
+    assert not agent.calls
+
+    # @ 机器人（mentions.is_you）→ 接。
+    asyncio.run(bot._on_group_message_full({
+        "id": "MSG-G2",
+        "author": {"member_openid": "M1"},
+        "group_openid": "G1",
+        "content": "<@BOTID> 帮我看看",
+        "mentions": [{"member_openid": "BOTID", "is_you": True}],
+    }, "EV-G2"))
+    assert agent.calls, "@ 机器人的全量消息必须处理"
+    assert "<@" not in agent.calls[0], "@ 标记应被剥掉"
+    assert "帮我看看" in agent.calls[0]
+
+
+def test_group_full_mode_all_listen(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(qq_module.config, "_HERANDHIM_BASE", tmp_path)
+
+    def fake_get_str(*a, **k):
+        if a and a[-1] == "groupListen":
+            return "all"
+        return k.get("default", "")
+
+    monkeypatch.setattr(qq_module.config, "get_str", fake_get_str)
+    client = FakeClient()
+    agent = FakeAgent()
+    bot = make_bot(client=client, session_manager=FakeSessionManager(agent))
+
+    asyncio.run(bot._on_group_message_full({
+        "id": "MSG-G3",
+        "author": {"member_openid": "M1"},
+        "group_openid": "G1",
+        "content": "闲聊一句",
+    }, "EV-G3"))
+    assert agent.calls, "groupListen=all 时未 @ 的群消息也接"
+
+
+def test_push_switch_gates_proactive_and_wakeup(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(qq_module.config, "_HERANDHIM_BASE", tmp_path)
+    monkeypatch.setattr(qq_module, "PROACTIVE_BATCH_WINDOW_SEC", 0)
+    client = FakeClient()
+    bot = make_bot(client=client)
+
+    asyncio.run(bot._on_c2c_msg_receive({"openid": "U1", "timestamp": 1}, "EV-1"))
+    assert bot.optin_state("c2c:U1") == "on"
+    assert client.message_calls, "开启推送应通过 event_id 回一句确认"
+    assert client.message_calls[-1][1].get("event_id") == "EV-1"
+
+    asyncio.run(bot._on_c2c_msg_reject({"openid": "U1", "timestamp": 2}))
+    assert bot.optin_state("c2c:U1") == "off"
+    bot._kill_passive("c2c:U1")  # 欢迎语那条事件的被动额度已用完
+    n = len(client.message_calls)
+    asyncio.run(bot.send_message("c2c:U1", "hi"))
+    asyncio.run(bot.send_message("c2c:U1", "hi", wakeup=True))
+    assert len(client.message_calls) == n, "推送关闭后主动与召回都不再发"
+
+
+def test_friend_add_reads_openid_field() -> None:
+    """官方 FRIEND_ADD 体是 {openid, scene, scene_param}，不是 author.user_openid。"""
+    client = FakeClient()
+    bot = make_bot(client=client)
+
+    asyncio.run(bot._on_friend_add({
+        "openid": "U9", "timestamp": 1784570523, "scene": 2003, "scene_param": "cb",
+        "author": {"union_openid": "DB85"},
+    }, "EV-FA"))
+
+    assert client.message_calls, "FRIEND_ADD 欢迎语应发出（此前因取不到 openid 而静默丢弃）"
+    body = client.message_calls[-1][1]
+    assert body.get("event_id") == "EV-FA"
+    assert "好友" in body.get("content", "")
+
+
+def test_wakeup_send_sets_is_wakeup_and_respects_periods(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(qq_module.config, "_HERANDHIM_BASE", tmp_path)
+    monkeypatch.setattr(qq_module, "PROACTIVE_BATCH_WINDOW_SEC", 0)
+    client = FakeClient()
+    bot = make_bot(client=client)
+
+    asyncio.run(bot.send_message("c2c:UW", "想你了", wakeup=True))
+    assert len(client.message_calls) == 1
+    body = client.message_calls[-1][1]
+    assert body["is_wakeup"] is True
+    assert "msg_id" not in body and "event_id" not in body, "is_wakeup 与 msg_id/event_id 互斥"
+
+    asyncio.run(bot.send_message("c2c:UW", "又想你了", wakeup=True))
+    assert len(client.message_calls) == 1, "同一周期只有 1 条召回额度"
+
+    # 用户回消息 → 30 天窗口重新起算。
+    bot._touch_inbound("c2c:UW")
+    asyncio.run(bot.send_message("c2c:UW", "再想你", wakeup=True))
+    assert len(client.message_calls) == 2
+
+
+def test_proactive_refused_falls_back_to_wakeup(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(qq_module.config, "_HERANDHIM_BASE", tmp_path)
+    monkeypatch.setattr(qq_module, "PROACTIVE_BATCH_WINDOW_SEC", 0)
+    client = RefusingClient()
+    bot = make_bot(client=client)
+    bot._save_budget({"c2c:U3": {
+        "first_seen": time.time() - 2 * 86400,
+        "last_inbound": time.time() - 2 * 86400,
+        "wakeup": [],
+    }})
+
+    asyncio.run(bot.send_message("c2c:U3", "在吗"))
+
+    assert client.message_calls, "主动被拒后应降级为互动召回重试"
+    assert client.message_calls[-1][1].get("is_wakeup") is True
+
+
+def test_chunked_upload_for_files_over_threshold(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(qq_module.config, "_HERANDHIM_BASE", tmp_path)
+    monkeypatch.setattr(qq_module, "CHUNK_UPLOAD_THRESHOLD", 8)
+    client = ChunkFakeClient()
+    bot = make_bot(client=client)
+
+    img = tmp_path / "big.png"
+    img.write_bytes(b"0123456789AB")  # 12 bytes > 8 → 分片（4+4+4）
+    asyncio.run(bot.send_photo("c2c:U4", str(img)))
+
+    assert client.prepare_calls, "超过直传阈值应走 upload_prepare"
+    prep = client.prepare_calls[0]
+    assert prep["file_name"] == "big.png"
+    assert prep["file_size"] == "12"
+    for key in ("md5", "sha1", "md5_10m"):
+        assert prep.get(key), f"upload_prepare 必须带 {key}"
+
+    assert len(client.put_calls) == 3, "按 block_size=4 切 3 片 PUT"
+    assert len(client.finish_calls) == 3, "每片 PUT 后要 upload_part_finish"
+    merges = [c for c in client.calls if c[1].endswith("/files")]
+    assert merges and merges[-1][2].get("upload_id") == "UP-1", "最后带 upload_id 合并"
+    assert "file_data" not in (merges[-1][2] or {}), "分片合并不应再传 file_data"
+
+
+def test_binary_upload_still_used_under_threshold(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(qq_module.config, "_HERANDHIM_BASE", tmp_path)
+    client = FakeClient()
+    bot = make_bot(client=client)
+
+    img = tmp_path / "small.png"
+    img.write_bytes(b"PNGDATA")
+    asyncio.run(bot.send_photo("c2c:U5", str(img)))
+
+    uploads = [c for c in client.calls if c[1].endswith("/files")]
+    assert uploads and "file_data" in uploads[0][2], "≤5MB 仍走二进制直传"
+
+
+def test_async_review_code_counts_as_success() -> None:
+    bot = make_bot(client=ReviewClient())
+    body = asyncio.run(bot._api("POST", "/v2/users/U/messages", {"msg_type": 0}))
+    assert body.get("err_code") == 304023, "304023/304024 是异步成功（等人工审核），不是失败"
+
+
+def test_api_error_carries_trace_id_and_hint() -> None:
+    err = qq_module.QQApiError(
+        200, {"err_code": 40034100, "message": "超过频控", "trace_id": "trace-1"}, "/p",
+    )
+    assert err.trace_id == "trace-1"
+    assert "频控" in err.hint
+    assert "trace-1" in str(err)
