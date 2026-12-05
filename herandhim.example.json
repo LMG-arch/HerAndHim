@@ -87,12 +87,13 @@
       "allowedUsers": [],
       "chatId": "",
       "allowProactive": true,
-      "proactiveMonthlyLimit": 3,
       "voiceEnabled": false,
       "showTyping": true,
       "botIsGroupAdmin": false,
       "passiveLimit": 4,
-      "passiveGroupLimit": 5
+      "passiveGroupLimit": 5,
+      "proactivePerMinute": 18,
+      "proactivePerDay": 900
     }
   },
   "isolation": {

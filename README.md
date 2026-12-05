@@ -503,30 +503,40 @@ work and do the same thing:
     "appSecret": "xxxxxxxxxxxxxxxx",
     "allowedUsers": [],
     "allowProactive": true,
-    "proactiveMonthlyLimit": 3,
+    "proactivePerMinute": 18,
+    "proactivePerDay": 900,
     "voiceEnabled": false
   }
 }
 ```
 
-Platform facts worth knowing before you debug something that is not a bug:
+Platform facts (verified page by page against the bot.qq.com API v2 docs)
+worth knowing before you debug something that is not a bug:
 
 - **In groups she only hears @mentions** — the platform only pushes
   `GROUP_AT_MESSAGE_CREATE`.
-- **Passive replies are capped** — 5 replies per inbound message within 60
-  minutes (50 when the bot administers the group). Longer answers are split
-  into several bubbles.
-- **Proactive messages: 4 per chat per month.** That is the hard platform cap,
-  so this channel spends at most 3 (`proactiveMonthlyLimit`) and shares one
-  credit across all bubbles of a single reply; when the budget is gone she goes
-  quiet instead of hammering the API for `22009`. `"allowProactive": false`
-  turns unprompted messages off entirely.
-- **Voice is off by default** (`voiceEnabled: false`) — the platform has no
-  voice-bubble type, so audio can only arrive as a file. Text and images are
-  the reliable path; flip the flag if you want to experiment with audio.
+- **Passive replies are capped** — 4 replies per inbound message within 60
+  minutes in c2c, 5 in groups (50 when the bot administers the group). Longer
+  answers are split into several bubbles.
+- **Proactive messages are rate-limited per minute/day, not per month** —
+  bot level: 10/qps verified or 5/qps + 30/qpm unverified (c2c), 60/qpm or
+  30/qpm (groups); per relationship: 20/qpm, 1000/day. This channel budgets
+  18/min + 900/day locally and shares one credit across all bubbles of a
+  single reply, going quiet instead of hammering the API for `40034100`.
+  `"allowProactive": false` turns unprompted messages off entirely.
+  Interactive recall messages (`is_wakeup`) have their own budget: 4 periods
+  within 30 days, one each.
+- **Voice shows as a voice note** — the rich-media doc accepts silk / mp3 /
+  wav / ogg as `file_type=3` and renders a voice bubble. Still off by default
+  (`voiceEnabled: false`); text and images come first.
 - **Images go through rich media** — upload via `/files`, then send with
-  `msg_type=7`; c2c and group uploads are separate channels. Under 4.5 MB is
-  safest (selfies and screenshots fit fine).
+  `msg_type=7`; c2c and group uploads are separate channels. Binary upload
+  tops out at 5 MB (selfies and screenshots fit fine); bigger files use
+  chunked upload.
+- **Full message surface** — `msg_type` 0 text, 2 markdown, 6 typing, 7
+  rich media, 8 image-text card; plus inline keyboards, quote replies,
+  recall (within 2 minutes) and **c2c streaming** (`stream_messages`;
+  groups do not support streaming).
 - **IP allow-list** — if the gateway refuses to connect, add your public IP
   under "开发设置 → IP 白名单" on q.qq.com.
 

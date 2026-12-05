@@ -67,7 +67,7 @@ def test_state_after_the_first_message_reports_the_learned_target() -> None:
     )
 
     assert state["target"] == "group:9F8E"
-    assert state["proactive"]["limit"] == 3
+    assert state["proactive"]["limit"] == 900  # 官方 1000/天，留余量
     assert state["proactive"]["used"] == 0
 
 

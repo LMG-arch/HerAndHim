@@ -91,20 +91,23 @@ async def ensure_share_url(bot: Any, app_id: str, *, refresh: bool = False) -> s
 
 
 def proactive_snapshot(bot: Any, target: str | None) -> dict:
-    """Monthly unsolicited-message budget, as the dashboard shows it."""
+    """Unsolicited-message budget (per day), as the dashboard shows it.
+
+    官方频控：单关系 20/qpm、1000/天 —— 面板展示「今日已用/上限」。
+    """
     if bot is not None:
-        limit = int(getattr(bot, "_proactive_limit", 0) or 0)
+        limit = int(getattr(bot, "_proactive_per_day", 0) or 0)
         used = bot.proactive_used(target) if target else 0
     else:
         from .. import config
 
         try:
             limit = int(config.get_str(
-                "channels", "qq", "proactiveMonthlyLimit",
-                default="3",
+                "channels", "qq", "proactivePerDay",
+                default="900",
             ) or 0)
         except (TypeError, ValueError):
-            limit = 3
+            limit = 900
         used = 0
     return {"limit": limit, "used": used, "remaining": max(0, limit - used)}
 

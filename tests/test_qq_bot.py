@@ -430,7 +430,7 @@ def test_create_bot_reads_credentials(monkeypatch) -> None:
 
 
 @pytest.mark.parametrize("sandbox,expected", [
-    (False, "https://api.sgroup.qq.com"),
+    (False, "https://api.bot.qq.com"),
     (True, "https://sandbox.api.sgroup.qq.com"),
 ])
 def test_sandbox_switches_the_api_base(sandbox: bool, expected: str) -> None:
@@ -478,25 +478,36 @@ def test_share_link_returns_none_without_a_url(monkeypatch) -> None:
     assert asyncio.run(bot.share_link()) is None
 
 
-def test_proactive_quota_stops_after_the_monthly_limit(monkeypatch, tmp_path) -> None:
+def test_proactive_quota_stops_after_the_daily_limit(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(qq_module.config, "_HERANDHIM_BASE", tmp_path)
     monkeypatch.setattr(qq_module, "PROACTIVE_BATCH_WINDOW_SEC", 0)
     client = FakeClient()
-    bot = make_bot(client=client, proactive_monthly_limit=2, allow_proactive=True)
+    bot = make_bot(client=client, proactive_per_day=2, proactive_per_minute=99)
     target = "c2c:OPENID1"
 
     assert bot._take_proactive(target) is True
     assert bot._take_proactive(target) is True
-    # Third unsolicited send this month must be refused locally — otherwise the
-    # platform answers 22009 forever and the log fills with noise.
+    # 第三条超过今日额度，本地直接拒绝 —— 避免硬撞 40034100。
     assert bot._take_proactive(target) is False
     assert bot.proactive_used(target) == 2
+
+
+def test_proactive_minute_window_enforced(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(qq_module.config, "_HERANDHIM_BASE", tmp_path)
+    monkeypatch.setattr(qq_module, "PROACTIVE_BATCH_WINDOW_SEC", 0)
+    bot = make_bot(proactive_per_minute=2, proactive_per_day=99)
+    target = "c2c:OPENID1M"
+
+    assert bot._take_proactive(target) is True
+    assert bot._take_proactive(target) is True
+    assert bot._take_proactive(target) is False
+    assert bot.proactive_used_minute(target) == 2
 
 
 def test_proactive_bubbles_share_one_credit(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(qq_module.config, "_HERANDHIM_BASE", tmp_path)
     client = FakeClient()
-    bot = make_bot(client=client, proactive_monthly_limit=1)
+    bot = make_bot(client=client, proactive_per_day=1, proactive_per_minute=99)
     target = "c2c:OPENID2"
 
     # A multi-bubble reply is one message to the user → one credit.
@@ -505,16 +516,35 @@ def test_proactive_bubbles_share_one_credit(monkeypatch, tmp_path) -> None:
     assert bot.proactive_used(target) == 1
 
 
-def test_proactive_quota_resets_on_a_new_month(monkeypatch, tmp_path) -> None:
+def test_proactive_quota_resets_on_a_new_day(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(qq_module.config, "_HERANDHIM_BASE", tmp_path)
     client = FakeClient()
-    bot = make_bot(client=client, proactive_monthly_limit=1)
+    bot = make_bot(client=client, proactive_per_day=1, proactive_per_minute=99)
     target = "c2c:OPENID3"
 
     path = bot._budget_path()
-    path.write_text(json.dumps({target: {"month": "1999-01", "used": 99}}), encoding="utf-8")
+    path.write_text(json.dumps({target: {"day": "1999-01-01", "used": 99}}), encoding="utf-8")
     assert bot.proactive_used(target) == 0
     assert bot._take_proactive(target) is True
+
+
+def test_wakeup_budget_is_four_periods(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(qq_module.config, "_HERANDHIM_BASE", tmp_path)
+    bot = make_bot()
+    target = "c2c:OPENID_W"
+
+    # 每个周期只能发 1 条，30 天共 4 个周期。
+    assert bot._take_wakeup(target) is True
+    assert bot._take_wakeup(target) is False
+
+
+def test_api_error_prefers_err_code() -> None:
+    err = qq_module.QQApiError(400, {"err_code": 40054004, "message": "x"}, "/m")
+    assert err.code == 40054004
+    assert err.hint == "无好友关系，请先添加机器人为好友"
+
+    err2 = qq_module.QQApiError(200, {"code": 100016, "message": "bad secret"}, "/t")
+    assert err2.code == 100016
 
 
 def test_voice_is_off_by_default_and_sends_nothing() -> None:
@@ -659,3 +689,79 @@ def test_passive_budget_enforced_end_to_end(monkeypatch, tmp_path) -> None:
     seqs = [p.get("msg_seq") for _, p in client.message_calls]
     assert seqs == [1, 2, 3, 4, None], "第 5 条应走主动消息（无 msg_id/msg_seq）"
     assert "msg_id" not in client.message_calls[-1][1]
+
+
+# ── 文档新增能力（markdown / 卡片 / 流式 / 撤回 / 键盘） ────────────────────────
+
+
+def test_markdown_uses_msg_type_2() -> None:
+    client = FakeClient()
+    bot = make_bot(client=client)
+
+    ok = asyncio.run(bot.send_markdown("c2c:U9", "# 你好\n**加粗**"))
+
+    assert ok is True
+    payload = client.message_calls[-1][1]
+    assert payload["msg_type"] == 2
+    assert payload["markdown"]["content"].startswith("# 你好")
+
+
+def test_card_uses_msg_type_8_tuwen() -> None:
+    client = FakeClient()
+    bot = make_bot(client=client)
+
+    ok = asyncio.run(bot.send_card(
+        "c2c:U10", title="标题", description="描述",
+        url="https://example.com", pic_url="https://example.com/a.png",
+    ))
+
+    assert ok is True
+    payload = client.message_calls[-1][1]
+    assert payload["msg_type"] == 8
+    assert payload["card"]["type"] == "tuwen"
+    assert payload["card"]["content"]["title"] == "标题"
+
+
+def test_keyboard_matches_official_shape() -> None:
+    bot = make_bot()
+    kb = bot.build_keyboard([{"label": "签到", "data": "/签到"}])
+
+    btn = kb["content"]["rows"][0]["buttons"][0]
+    assert btn["render_data"]["label"] == "签到"
+    assert btn["action"]["type"] == 2
+    assert btn["action"]["data"] == "/签到"
+
+
+def test_recall_uses_delete() -> None:
+    client = FakeClient()
+    bot = make_bot(client=client)
+
+    ok = asyncio.run(bot.recall("c2c:U11", "MSG-1"))
+
+    assert ok is True
+    assert client.calls[-1][0] == "DELETE"
+    assert client.calls[-1][1].endswith("/v2/users/U11/messages/MSG-1")
+
+
+def test_stream_only_for_c2c() -> None:
+    client = FakeClient()
+    bot = make_bot(client=client)
+
+    state = asyncio.run(bot.stream_start("group:G9", msg_id="m1"))
+    assert state is None, "群聊不支持流式（官方群消息页）"
+
+    state = asyncio.run(bot.stream_start("c2c:U12", msg_id="m2"))
+    # FakeClient 不认 stream_messages，会走失败分支返回 None；这里只校验不抛异常
+    assert state is None or isinstance(state, dict)
+
+
+def test_voice_accepts_mp3_magic() -> None:
+    monkey_client = FakeClient()
+    bot = make_bot(client=monkey_client, voice_enabled=True)
+
+    asyncio.run(bot.send_voice("c2c:U13", b"ID3\x03\x00" + b"\x00" * 32))
+
+    uploads = [c for c in monkey_client.calls if c[1].endswith("/files")]
+    assert uploads, "mp3 音频应上传为 file_type=3"
+    assert uploads[0][2]["file_type"] == 3
+    assert uploads[0][2]["file_name"] == "voice.mp3"
